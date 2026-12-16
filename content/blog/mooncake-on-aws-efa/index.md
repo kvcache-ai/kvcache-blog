@@ -67,14 +67,13 @@ So TB-scale Store pools are backed by **huge pages**, and Mooncake takes care of
 | Store node | Pool | Pages | Setup | Bandwidth to one client |
 |---|---|---|---|---|
 | `p6-b200.48xlarge` (8 EFA) | 1 TiB | THP (default) | 26.9 s | — |
-| `p6-b200.48xlarge` (8 EFA) | 1 TiB | 1 GB hugetlb | 19.3 s | 97–110 GB/s put, 90–93 GB/s get |
 | `p5en.48xlarge` (16 EFA) | 1.5 TB | 2 MB | 30.5 s | ~108 GB/s |
 | `r8i.48xlarge` (1 EFA, no GPU) | 1 TB | THP (default) | ~1 min | 8.5 GiB/s put/get (NIC line rate) |
 
 Store nodes need no GPU: a CPU-only instance with one EFA serves at that NIC's line rate. Which kind of huge page to use depends on what you control:
 
 - **In a container, or when you cannot change the host:** do nothing. The Store asks for THP on its own segment, which works with the common `enabled=madvise` default. `AnonHugePages` in `/proc/meminfo` should grow by the segment size.
-- **When you control the host:** reserve hugetlb pages (`vm.nr_hugepages`) and set `MC_STORE_USE_HUGEPAGE`. Pages are guaranteed once reserved, and setup is the fastest.
+- **When you control the host:** reserve hugetlb pages (`vm.nr_hugepages`) and set `MC_STORE_USE_HUGEPAGE`. Pages are guaranteed once reserved.
 - **`memfd` buffers**, such as the SGLang HiCache host pool, cannot use THP, so they need hugetlb.
 
 ### 3. Packaging
