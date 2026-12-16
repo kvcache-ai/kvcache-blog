@@ -1,6 +1,6 @@
 ---
 title: "Mooncake on AWS EFA: Moving KV Cache over a Connectionless Fabric"
-summary: "AWS EFA has no reliable-connection queue pairs, so Mooncake's RDMA transport cannot run on it. We built a native EFA transport on libfabric SRD, redesigned around connectionless addressing. It reaches 97.5% of line rate GPU-to-GPU, registers memory up to 6.7× faster at bring-up, ships in the default Mooncake wheel, and works with SGLang and vLLM by setting one parameter."
+summary: "AWS EFA has no reliable-connection queue pairs, so Mooncake's RDMA transport cannot run on it. We built a native EFA transport on libfabric SRD, redesigned around connectionless addressing. It reaches 97.5% of line rate GPU-to-GPU, registers memory up to 6.7× faster at bring-up, brings up TB-scale Mooncake Store pools in under a minute with huge pages, ships in the default Mooncake wheel, and works with SGLang and vLLM by setting one parameter."
 date: 2026-12-16
 authors:
   - Mooncake community
@@ -83,6 +83,31 @@ Two packaging decisions removed most of the support questions we got:
 - **libfabric is loaded at runtime (`dlopen`), never bundled** ([#4354](https://github.com/kvcache-ai/Mooncake/pull/4354), [#2271](https://github.com/kvcache-ai/Mooncake/pull/2271)). NCCL's `aws-ofi-nccl` plugin uses the system libfabric. A second copy in the same process takes the EFA device, NCCL sees an empty provider list and quietly falls back to TCP. So the wheel uses the libfabric installed with the EFA driver, and it still imports on hosts without libfabric.
 - **EFA devices are discovered through libfabric** ([#4968](https://github.com/kvcache-ai/Mooncake/pull/4968)), and auto-discovery installs the EFA transport when `protocol=efa` ([#4608](https://github.com/kvcache-ai/Mooncake/pull/4608)). Mooncake Store needs no device list.
 
+### 5. Mooncake Store: registering terabytes of host memory
+
+A Store node pools hundreds of gigabytes to terabytes of host DRAM, and every byte must be registered with EFA before a peer can read it. This runs into two device limits that GPU KV caches rarely hit:
+
+- **`max_mr_size`** caps a single registration (192 GB on `p5en`).
+- **The NIC's page table** holds about 22 million entries. With 4 KB pages that covers only **about 88 GiB per NIC**. With 2 MB pages the same entries cover about 44 TB.
+
+So for a Store pool, **huge pages are a requirement, not a tuning option**. Getting a TB-scale pool registered fast, on every NIC, took a series of fixes:
+
+| Problem | Fix | Result |
+|---|---|---|
+| A pool larger than `max_mr_size` could not be registered | Split it into chunks, and plan each chunk against the page-table budget ([#1912](https://github.com/kvcache-ai/Mooncake/pull/1912)) | 1.5 TB on 2 MB pages registers in 30.5 s on all 16 NICs; transfers reach ~108 GB/s at any pool size, vs. 26 GB/s when chunks were spread over disjoint NIC subsets |
+| Whether a segment got huge pages depended on host THP settings, and one NUMA node filled first, so THP faults stalled in compaction | Allocate the segment as THP explicitly and interleave it across NUMA nodes ([#4393](https://github.com/kvcache-ai/Mooncake/pull/4393)) | 8 ranks × 190 GiB on a fragmented `p5en`: **22 min → 40 s** |
+| THP memory reports a 4 KB `KernelPageSize`, so it was still budgeted as 4 KB pages and scattered across disjoint NIC subsets (a client saw traffic on 2 of 8 NICs) | Detect THP backing, budget at 2 MB, register each piece on every NIC, and fall back step by step if a NIC runs out ([#4564](https://github.com/kvcache-ai/Mooncake/pull/4564)) | One client reading from one `p6-b200` Store node: 72–74 GB/s with 4 MB objects |
+| With hugetlb, one thread faulted in and zeroed every page | Populate hugetlb segments in parallel ([#5457](https://github.com/kvcache-ai/Mooncake/pull/5457)) | 1 TiB on 1 GB pages: **117 s → 19.3 s**; 256 GiB on GB200: 25.2 s → 1.8 s |
+| A Store node that joins a running cluster mounts its segment piece by piece, and clients that contacted it early never saw the later pieces | Refetch a stale peer descriptor once and retry ([#4970](https://github.com/kvcache-ai/Mooncake/pull/4970)) | Scale-out test: 24,432 failed puts → 0 |
+
+Which kind of huge page to use depends on what you control:
+
+- **In a container, or when you cannot change the host:** do nothing. The Store asks for THP on its own segment, which works with the common `enabled=madvise` default. `AnonHugePages` in `/proc/meminfo` should grow by the segment size.
+- **When you control the host:** reserve hugetlb pages (`vm.nr_hugepages`) and set `MC_STORE_USE_HUGEPAGE`. Pages are guaranteed once reserved, and setup is the fastest.
+- **`memfd` buffers**, such as the SGLang HiCache host pool, cannot use THP, so they need hugetlb.
+
+Store nodes need no GPU. A CPU-only `r8i.48xlarge` with one EFA brings up a 1 TB THP segment in about a minute, and Store put/get reaches about 8.5 GiB/s, the line rate of its single NIC.
+
 ## Performance
 
 **Raw bandwidth.** `transfer_engine_bench`, two hosts in one placement group, buffers spread over every accelerator on the host (`--gpu_id=-1`), 1 MB blocks unless noted:
@@ -106,7 +131,7 @@ GPUDirect RDMA bypasses host DRAM, so the GPU path is limited by the fabric. CPU
 | PD 1P1D over Mooncake/EFA vs. aggregated | **1.40×** | 2.7 s vs. 15.0 s |
 | HiCache + Mooncake Store L3 (`write_through`) vs. no L3, round-robin routing | **1.40–1.63×** | 1.9 s vs. 16.1 s |
 
-There were zero Mooncake transfer errors across these runs. Two caveats: a single prefill instance concentrates prefixes, so the PD row also includes a cache-locality effect; and with `cache_aware` routing, conversations stay on one instance, L2 is enough, and the L3 gain drops to about 1.04×. The Store nodes can be CPU-only instances. One `r8i` with a single EFA served as a pool node at its 9.3 GB/s line rate.
+There were zero Mooncake transfer errors across these runs. Two caveats: a single prefill instance concentrates prefixes, so the PD row also includes a cache-locality effect; and with `cache_aware` routing, conversations stay on one instance, L2 is enough, and the L3 gain drops to about 1.04×. Placing the Store on dedicated CPU-only `r8i` hosts or in the GPU hosts' own DRAM gave the same gain.
 
 ## How to Use It
 
@@ -130,7 +155,6 @@ The separate `mooncake-transfer-engine-efa*` packages are no longer needed.
 Set one environment variable ([sglang#25083](https://github.com/sgl-project/sglang/pull/25083)):
 
 ```bash
-# prefill (decode is the same with --disaggregation-mode decode)
 # prefill (decode: same, with --port 8020 --disaggregation-mode decode)
 MOONCAKE_PROTOCOL=efa sglang serve <model> --tp 8 \
   --host 0.0.0.0 --port 8010 \
@@ -169,7 +193,7 @@ vllm-router --policy round_robin --vllm-pd-disaggregation \
 
 - **Use private IPs** in the router. It forwards these addresses for the KV handshake, so `127.0.0.1` stalls traffic.
 - **Keep the defaults.** Every number above was measured without any `MC_*` overrides. If your launch scripts still set tuning variables from an older release, remove them when you upgrade.
-- **Back large buffers with huge pages.** With 4 KB pages, one EFA registration covers at most about 88 GiB. A Store segment gets THP on its own. The SGLang HiCache host pool is `memfd`-backed, so it needs hugetlb pages (`vm.nr_hugepages` plus `MC_STORE_USE_HUGEPAGE`).
+- **Back large host buffers with huge pages** (see [Mooncake Store](#5-mooncake-store-registering-terabytes-of-host-memory) above). With 4 KB pages, one EFA NIC can map only about 88 GiB.
 - **Benchmark with `--block_size=1048576 --gpu_id=-1`** on both sides.
 - When something fails, **check the Mooncake version first**. Most field issues we saw, such as CQ-drain timeouts, an empty `fi_getinfo` list, or stale peer descriptors after a Store scale-out, were already fixed in a newer release.
 
