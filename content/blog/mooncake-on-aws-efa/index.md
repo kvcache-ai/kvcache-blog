@@ -1,0 +1,168 @@
+---
+title: "Mooncake on AWS EFA: Moving KV Cache over a Connectionless Fabric"
+summary: "AWS EFA has no reliable-connection queue pairs, so Mooncake's RDMA transport cannot run on it. We built a native EFA transport on libfabric SRD, redesigned around connectionless addressing. It reaches 97.5% of line rate GPU-to-GPU, registers memory up to 6.7× faster at bring-up, ships in the default Mooncake wheel, and works with SGLang and vLLM by setting one parameter."
+date: 2026-12-16
+authors:
+  - Mooncake community
+tags:
+  - Mooncake
+  - AWS EFA
+  - Transfer Engine
+  - SGLang
+  - vLLM
+  - PD Disaggregation
+
+draft: false
+showathome: true
+commentable: false
+home_weight: 202612160
+image:
+  preview_only: true
+  alt_text: "Mooncake on AWS EFA"
+---
+
+## Why EFA Needed Its Own Transport
+
+Prefill/decode (PD) disaggregation puts a cross-node KV cache transfer in front of every first token. In Mooncake, that transfer goes through the **Transfer Engine**, as do the KV pool in Mooncake Store, peer-to-peer weight updates, and SSD tiering. vLLM and SGLang integrate against this one interface.
+
+On AWS, GPU instances talk to each other over the **Elastic Fabric Adapter (EFA)**, and EFA is not InfiniBand or RoCE. Its transport, **SRD (Scalable Reliable Datagram)**, is reliable but **connectionless**, and it sprays packets over many network paths, so ordering is not guaranteed. EFA has no RC queue pairs at all: `ibv_create_qp(IBV_QPT_RC)` returns `EOPNOTSUPP` on every EFA device we probed. Mooncake's RDMA transport is built on RC, so it cannot be tuned to run on EFA. It has to be replaced.
+
+So we wrote a new transport for the Transfer Engine on top of libfabric's `FI_EP_RDM` endpoint over SRD. Since the first PR ([#1509](https://github.com/kvcache-ai/Mooncake/pull/1509)) in February 2026, more than 40 EFA PRs have been merged, many of them from contributors outside AWS. Today the transport:
+
+- ships in the **default** Mooncake wheels (x86_64 and aarch64, since 0.3.14), so one package covers EFA, InfiniBand and RoCE;
+- moves **CUDA GPU memory, host memory, and AWS Trainium (Neuron) HBM** directly over EFA;
+- carries PD KV transfer in production on a customer's **256 `p6-b300` nodes (2,048 B300 GPUs)**.
+
+This post covers what had to change, how fast the result is, and how to turn it on.
+
+## How We Adapted Mooncake to SRD
+
+### 1. A peer is an address, not a connection
+
+Our first version followed the ibverbs habit and opened a set of endpoints per peer. On EFA every endpoint uses a hardware queue pair (QP), and a NIC has a fixed number of them (`max_qp`). If each peer uses *q* QPs on a local NIC, the NIC can serve at most ⌊Q/q⌋ peers. On `p6-b300` (Q = 768, a peer spanning 16 NICs) that is 48 peers, and that is exactly where the first version failed in production: `fi_enable` returned `-FI_ENOMEM` on the 48th peer.
+
+The fix follows from SRD itself. A connectionless fabric does not need a connection per peer, only an address. The transport now opens **one shared endpoint per local NIC**, and a peer is a row (`fi_addr_t`) in that endpoint's address vector ([#1944](https://github.com/kvcache-ai/Mooncake/pull/1944)).
+
+<center><img src="peer-addressing.png" alt="Per-peer endpoints vs. one shared endpoint per NIC" style="width:100%; max-width:1100px"/></center>
+
+<center><p>Figure 1. Left: the first design, where each peer uses QPs on every NIC. Right: the shipped design, where QP usage stays at one per NIC however many peers there are.</p></center>
+
+QP usage no longer grows with the number of peers, so the ceiling is gone, not just raised. In a controlled test on `p5` with both ends pinned to one NIC, the old design fails at peer 256 (that NIC's `max_qp`). The new one keeps admitting peers well past 256 at a flat ~15.5 ms each. Past a configurable cap it evicts the oldest peer instead of refusing new ones. Bringing up a fresh peer also got much cheaper, because there is no longer an `fi_enable` per NIC pair: the **first batch to a new peer dropped from 8.95 s to 33.6 ms (266×)**.
+
+### 2. Register device memory on topology-local NICs only
+
+Before a NIC can read or write a buffer remotely, the buffer must be registered with that NIC. The cost is paid per libfabric domain (per NIC), so registering every buffer on every NIC multiplies it. On `p5.48xlarge`, registering 48 GPU buffers of 391 MB takes 4.4 s on 1 NIC, 17.6 s on 4, and 116 s on 32. A frontier model presents hundreds of KV buffers per rank, so bring-up time grew with the number of NICs rather than with the size of the cache.
+
+These extra registrations buy no bandwidth, because a GPU buffer's transfers are already routed to the NICs under its own PCIe switch. So the transport now registers each **GPU buffer only on its topology-local NICs**, and limits how many registrations run at once ([#3219](https://github.com/kvcache-ai/Mooncake/pull/3219), [#3210](https://github.com/kvcache-ai/Mooncake/pull/3210)). This has been the default since [#5102](https://github.com/kvcache-ai/Mooncake/pull/5102) (`MC_EFA_NIC_SELECTION=local`):
+
+| Measured | All NICs | Topology-local |
+|---|---|---|
+| 8-rank KV pool of a 2.8T-parameter model, `p5` | 35.0 s | 5.2 s (**6.7×**) |
+| vLLM 1P1D, both sides ready, `p6-b300` | 822 s | 308 s |
+| GPU-to-GPU bandwidth, `p6-b300`, 8 GPUs | 762 GB/s | 762 GB/s |
+
+Host memory is the exception. A NUMA node's NICs are half the machine, and restricting host buffers makes them *slower* (1.85× on `p5`), so host buffers are still registered on all NICs.
+
+### 3. Rebuild what a connection used to provide
+
+A shared endpoint puts submission, completion and address lifetime for all peers into one place. We found three problems this way, each only under production load, and each failing silently:
+
+- **Concurrent `fi_write` on one endpoint loses completions.** Domain-level `FI_THREAD_SAFE` is not enough, so submission to each NIC is serialized, and dedicated threads poll the completion queues.
+- **Going past the provider's queue depth causes timeouts, not backpressure.** The in-flight limit is now read from the provider for each device instead of being hard-coded ([#3296](https://github.com/kvcache-ai/Mooncake/pull/3296)). This is why you should **not** set `MC_MAX_WR`.
+- **Address-vector slots are reused right away (an ABA problem).** A peer that rejoins under a new key could invalidate a slot that other handles still used. Slots are now reference-counted ([#2063](https://github.com/kvcache-ai/Mooncake/pull/2063)).
+
+A bandwidth benchmark catches none of these.
+
+### 4. Packaging
+
+Two packaging decisions removed most of the support questions we got:
+
+- **libfabric is loaded at runtime (`dlopen`), never bundled** ([#4354](https://github.com/kvcache-ai/Mooncake/pull/4354), [#2271](https://github.com/kvcache-ai/Mooncake/pull/2271)). NCCL's `aws-ofi-nccl` plugin uses the system libfabric. A second copy in the same process takes the EFA device, NCCL sees an empty provider list and quietly falls back to TCP. So the wheel uses the libfabric installed with the EFA driver, and it still imports on hosts without libfabric.
+- **EFA devices are discovered through libfabric** ([#4968](https://github.com/kvcache-ai/Mooncake/pull/4968)), and auto-discovery installs the EFA transport when `protocol=efa` ([#4608](https://github.com/kvcache-ai/Mooncake/pull/4608)). Mooncake Store needs no device list.
+
+## Performance
+
+**Raw bandwidth.** `transfer_engine_bench`, two hosts in one placement group, 1 MB blocks, all 8 accelerators:
+
+| Instance | EFA | GPU-to-GPU write | % of line rate |
+|---|---|---|---|
+| `p6-b300.48xlarge` (B300) | 16 × 400 Gbps | **780 GB/s** | 97.5% |
+| `p5.48xlarge` (H100) | 32 × 100 Gbps | **389 GB/s** | 97% |
+| `p5en.48xlarge` (H200) | 16 × 200 Gbps | **365 GB/s** | 91% |
+| `p6-b200.48xlarge` (B200) | 8 × 400 Gbps | **337 GB/s** | 84% |
+| `trn2.48xlarge` (Trainium2 HBM) | 16 × 200 Gbps | **266–271 GB/s** | 67% |
+
+GPUDirect RDMA bypasses host DRAM, so the GPU path is limited by the fabric. CPU-to-CPU numbers (64–283 GB/s depending on the instance) are limited by host memory or PCIe uplinks, and no transport setting changes that. In practice, `block_size` is the only knob that matters: 1 MB instead of the 64 KB default takes `p5en` from 97 GB/s to line rate.
+
+**Cost per request.** With a 1T-parameter reasoning model (Kimi K2.6, INT4, TP=8) on two `p5en` hosts at concurrency 1, PD over EFA adds only **95 ms over an aggregated baseline at 256K input**. That request moves 8.8 GB of KV and has a 28.6 s TTFT, so the overhead is 0.33%. KV is sent chunk by chunk as prefill runs, so most of the transfer hides behind compute. NIXL's libfabric backend, an independent implementation, agrees with Mooncake to within 0.7% at every input length. Both are 45–211 ms faster than TCP. We claim no advantage over NIXL, only that the transport is not the bottleneck.
+
+**Agentic workloads.** On two `p6-b200` hosts running SGLang and DeepSeek-V4.1-Flash on [InferenceX AgentX](https://github.com/SemiAnalysisAI/agentx-harness) traces:
+
+| Setup (same GPUs, same traffic) | Throughput | TTFT p90 |
+|---|---|---|
+| PD 1P1D over Mooncake/EFA vs. aggregated | **1.40×** | 2.7 s vs. 15.0 s |
+| HiCache + Mooncake Store L3 (`write_through`) vs. no L3, round-robin routing | **1.40–1.63×** | 1.9 s vs. 16.1 s |
+
+There were zero Mooncake transfer errors across these runs. Two caveats: a single prefill instance concentrates prefixes, so the PD row also includes a cache-locality effect; and with `cache_aware` routing, conversations stay on one instance, L2 is enough, and the L3 gain drops to about 1.04×. The Store nodes can be CPU-only instances. One `r8i` with a single EFA served as a pool node at its 9.3 GB/s line rate.
+
+## How to Use It
+
+### Install
+
+EFA instances (`p5`/`p5en`/`p6-b200`/`p6-b300`/`trn1`/`trn2`, …) come with the EFA driver and libfabric preinstalled. Install the default wheel:
+
+```bash
+pip install mooncake-transfer-engine            # CUDA 12
+pip install mooncake-transfer-engine-cuda13     # CUDA 13
+pip install mooncake-transfer-engine-non-cuda   # host memory or Neuron HBM
+
+export LD_LIBRARY_PATH=/opt/amazon/efa/lib:$LD_LIBRARY_PATH
+python -c "from mooncake import engine; print(engine.SUPPORT_EFA)"   # True
+```
+
+The separate `mooncake-transfer-engine-efa*` packages are no longer needed.
+
+### SGLang (PD disaggregation)
+
+Set one environment variable ([sglang#25083](https://github.com/sgl-project/sglang/pull/25083)):
+
+```bash
+# prefill (decode is the same with --disaggregation-mode decode)
+MOONCAKE_PROTOCOL=efa sglang serve <model> --tp 8 \
+  --disaggregation-mode prefill \
+  --disaggregation-transfer-backend mooncake \
+  --disaggregation-bootstrap-port 8998
+
+python3 -m sglang_router.launch_router --pd-disaggregation \
+  --prefill "http://<prefill_private_ip>:8010" 8998 \
+  --decode  "http://<decode_private_ip>:8020"
+```
+
+The same `MOONCAKE_PROTOCOL=efa` also applies when Mooncake Store is the HiCache storage backend (`--hicache-storage-backend mooncake`). If you use a storage backend, also set `--hicache-write-policy write_through`.
+
+### vLLM (PD disaggregation)
+
+No code change is needed. Set the protocol in the connector config:
+
+```bash
+vllm serve <model> -tp 8 --kv-transfer-config \
+  '{"kv_connector":"MooncakeConnector","kv_role":"kv_producer",
+    "kv_connector_extra_config":{"mooncake_protocol":"efa"}}'
+# decode: same, with "kv_role":"kv_consumer"
+```
+
+### Things worth knowing
+
+- **Use private IPs** in the router. It forwards these addresses for the KV handshake, so `127.0.0.1` stalls traffic.
+- **Leave `MC_MAX_WR` and `MC_EFA_*` unset.** The defaults are what every number above was measured with. To get a deeper queue, raise `FI_EFA_TX_SIZE` and Mooncake follows it.
+- **Use huge pages (THP or hugetlb) for large host buffers.** With 4 KB pages, one EFA registration covers at most about 88 GiB per NIC.
+- **Benchmark with `--block_size=1048576 --gpu_id=-1`** on both sides.
+- When something fails, **check the Mooncake version first**. Most field issues we saw, such as CQ-drain timeouts, an empty `fi_getinfo` list, or stale peer descriptors after a Store scale-out, were already fixed in a newer release.
+
+The full guide, with per-instance tables, environment variables and troubleshooting, is the [EFA transport documentation](https://kvcache-ai.github.io/Mooncake/design/transfer-engine/transport/efa_transport.html).
+
+## What's Next
+
+With the data plane at line rate, the remaining costs are outside the byte path. Our TTFT breakdowns put PD's fixed overhead in the control plane, where prefill waits for decode to pre-allocate KV, rather than in the transfer. That is where we will look next. The same transport already carries Mooncake Store pools and RL weight updates on EFA, and topology-local registration has since been brought to the RDMA transport ([#5504](https://github.com/kvcache-ai/Mooncake/pull/5504)).
+
+Thanks to everyone who contributed EFA fixes and reviews, including @snadampal, @yuhuiaws, @Chelseatr, @jfeng18, @he-yufeng, @Aionw, @yyun-cpu, @tensorcopy, @firatoncu, @peilii, @rpsilva-aws, @stmatengss and @alogfans. Issues and PRs are welcome at [kvcache-ai/Mooncake](https://github.com/kvcache-ai/Mooncake).
