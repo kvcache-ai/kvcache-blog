@@ -71,7 +71,7 @@ Host memory is the exception. A NUMA node's NICs are half the machine, and restr
 A shared endpoint puts submission, completion and address lifetime for all peers into one place. We found three problems this way, each only under production load, and each failing silently:
 
 - **Concurrent `fi_write` on one endpoint loses completions.** Domain-level `FI_THREAD_SAFE` is not enough, so submission to each NIC is serialized by a per-NIC spinlock. Completion queues are drained by a separate poller thread; one thread (the default) already reaches 99.9% of peak.
-- **Going past the provider's queue depth causes timeouts, not backpressure.** The in-flight limit is now read from the provider for each device instead of being hard-coded ([#3296](https://github.com/kvcache-ai/Mooncake/pull/3296)). This is why you should **not** set `MC_MAX_WR`.
+- **Going past the provider's queue depth causes timeouts, not backpressure.** The in-flight limit is now read from the provider for each device instead of being hard-coded ([#3296](https://github.com/kvcache-ai/Mooncake/pull/3296)).
 - **Address-vector slots are reused right away (an ABA problem).** A peer that rejoins under a new key could invalidate a slot that other handles still used. Slots are now reference-counted ([#2063](https://github.com/kvcache-ai/Mooncake/pull/2063)).
 
 A bandwidth benchmark catches none of these.
@@ -168,7 +168,7 @@ vllm-router --policy round_robin --vllm-pd-disaggregation \
 ### Things worth knowing
 
 - **Use private IPs** in the router. It forwards these addresses for the KV handshake, so `127.0.0.1` stalls traffic.
-- **Keep the `MC_*` defaults, and do not set `MC_MAX_WR`.** The defaults are what every number above was measured with, and a wrong `MC_MAX_WR` causes failed transfers, not just slow ones. To get a deeper queue, raise `FI_EFA_TX_SIZE` instead; Mooncake follows it.
+- **Keep the defaults.** Every number above was measured without any `MC_*` overrides. If your launch scripts still set tuning variables from an older release, remove them when you upgrade.
 - **Back large buffers with huge pages.** With 4 KB pages, one EFA registration covers at most about 88 GiB. A Store segment gets THP on its own. The SGLang HiCache host pool is `memfd`-backed, so it needs hugetlb pages (`vm.nr_hugepages` plus `MC_STORE_USE_HUGEPAGE`).
 - **Benchmark with `--block_size=1048576 --gpu_id=-1`** on both sides.
 - When something fails, **check the Mooncake version first**. Most field issues we saw, such as CQ-drain timeouts, an empty `fi_getinfo` list, or stale peer descriptors after a Store scale-out, were already fixed in a newer release.
