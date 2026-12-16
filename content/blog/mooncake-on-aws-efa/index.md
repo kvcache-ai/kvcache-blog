@@ -103,14 +103,17 @@ In practice, `block_size` is the main knob: 1 MB instead of the 64 KB default ta
 
 **Cost per request.** With a 1T-parameter reasoning model (Kimi K2.6, INT4, TP=8) on two `p5en` hosts at concurrency 1, PD over EFA adds only **95 ms over an aggregated baseline at 256K input**. That request moves 8.8 GB of KV and has a 28.6 s TTFT, so the overhead is 0.33%. KV is sent chunk by chunk as prefill runs, so most of the transfer hides behind compute. NIXL's libfabric backend, an independent implementation, agrees with Mooncake to within 0.7% at every input length. Both are 45–211 ms faster than TCP: at this point the transport is not the bottleneck.
 
-**Agentic workloads.** On two `p6-b200` hosts running SGLang and DeepSeek-V4.1-Flash on [InferenceX AgentX](https://github.com/SemiAnalysisAI/agentx-harness) traces:
+**Agentic workloads: Mooncake Store keeps context reusable.** An agent sends the same long conversation back every turn with a little more at the end. In the [InferenceX AgentX](https://github.com/SemiAnalysisAI/agentx-harness) traces we replay, input outweighs output about 143 to 1. Almost all of each prompt was already computed in an earlier turn, but the next turn often lands on a different instance, whose GPU memory and local host memory do not hold it. Mooncake Store turns the DRAM of many hosts into one KV pool shared over EFA, so any instance can reuse a prefix that another instance computed.
 
-| Setup (same GPUs, same traffic) | Throughput | TTFT p90 |
+We ran DeepSeek-V4.1-Flash on SGLang across two `p6-b200` hosts, with Mooncake Store as the HiCache L3 tier (`write_through`) and the same AgentX traffic on every arm:
+
+| Setup (same GPUs, same traffic) | Throughput | TTFT |
 |---|---|---|
-| PD 1P1D over Mooncake/EFA vs. aggregated | **1.40×** | 2.7 s vs. 15.0 s |
-| HiCache + Mooncake Store L3 (`write_through`) vs. no L3, round-robin routing | **1.40–1.63×** | 1.9 s vs. 16.1 s |
+| Aggregated serving, with Store L3 vs. without | **1.40–1.63×** | p90 1.9 s vs. 16.1 s |
+| PD 2P2D, with Store L3 vs. without | about the same | p50 0.36 s vs. 1.51 s; p90 0.85 s vs. 3.17 s |
+| PD 1P1D vs. aggregated, no L3 | **1.40×** | p90 2.7 s vs. 15.0 s |
 
-The PD row also includes some cache locality, since one prefill instance sees every prefix. The L3 gain comes from conversations moving between instances: with `cache_aware` routing they stay on one instance, L2 is enough, and the gain drops to about 1.04×. Placing the Store on dedicated CPU-only `r8i` hosts or in the GPU hosts' own DRAM gives the same gain.
+The pool works across instances: a prompt seen first by one prefill instance and then sent to another needed only 162 of its 27,042 tokens computed again. The L3 gain comes from conversations moving between instances, so it is largest with round-robin routing. With `cache_aware` routing a conversation stays on one instance, local host memory is enough, and the gain drops to about 1.04×. Placing the Store on dedicated CPU-only `r8i` hosts or in the GPU hosts' own DRAM gives the same gain. The 1P1D row also includes some cache locality, since one prefill instance sees every prefix.
 
 ## How to Use It
 
