@@ -40,9 +40,9 @@ This post covers what had to change, how fast the result is, and how to turn it 
 
 ### 1. A peer is an address, not a connection
 
-Our first version carried over the connection habit from ibverbs and opened a set of endpoints per peer. Every endpoint takes a hardware queue pair (QP), and a NIC has a fixed number of them (`max_qp`), so with *q* QPs per peer on a local NIC, a NIC serves at most ⌊Q/q⌋ peers. On `p6-b300` (Q = 768, a peer spanning 16 NICs) that design tops out at 48 peers. The limit came from our design, not from SRD.
+Our first version carried over the connection habit from ibverbs and opened a set of endpoints per peer. Every endpoint takes a hardware queue pair (QP), and a NIC has a fixed number of them (`max_qp`), so with *q* QPs per peer on a local NIC, a NIC serves at most ⌊Q/q⌋ peers. On `p6-b300` (Q = 768, a peer spanning 16 NICs) that design tops out at 48 peers.
 
-SRD needs no connection per peer, only an address, and the shipped design uses exactly that. The transport now opens **one shared endpoint per local NIC**, and a peer is a row (`fi_addr_t`) in that endpoint's address vector ([#1944](https://github.com/kvcache-ai/Mooncake/pull/1944)).
+SRD needs no connection per peer, only an address. The transport now opens **one shared endpoint per local NIC**, and a peer is a row (`fi_addr_t`) in that endpoint's address vector ([#1944](https://github.com/kvcache-ai/Mooncake/pull/1944)).
 
 <center><img src="peer-addressing.png" alt="Per-peer endpoints vs. one shared endpoint per NIC" style="width:100%; max-width:1100px"/></center>
 
