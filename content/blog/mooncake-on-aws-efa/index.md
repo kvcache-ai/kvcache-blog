@@ -66,24 +66,17 @@ These extra registrations buy no bandwidth, because a GPU buffer's transfers are
 
 Host memory is the exception. A NUMA node's NICs are half the machine, and restricting host buffers makes them *slower* (1.85× on `p5`), so host buffers are still registered on all NICs.
 
-### 3. Rebuild what a connection used to provide
+### 3. The price of sharing: three bugs under load
 
-A shared endpoint puts submission, completion and address lifetime for all peers into one place. We found three problems this way, each only under production load, and each failing silently:
+With per-peer endpoints, traffic to different peers went through different endpoints and never met. With one endpoint per NIC, every thread sending to any peer now shares the same endpoint, the same send queue and the same address table. Three bugs came from that. Each appeared only under production load, and none of them produced an error message:
 
-- **Concurrent `fi_write` on one endpoint loses completions.** Domain-level `FI_THREAD_SAFE` is not enough, so submission to each NIC is serialized by a per-NIC spinlock. Completion queues are drained by a separate poller thread; one thread (the default) already reaches 99.9% of peak.
-- **Going past the provider's queue depth causes timeouts, not backpressure.** The in-flight limit is now read from the provider for each device instead of being hard-coded ([#3296](https://github.com/kvcache-ai/Mooncake/pull/3296)).
-- **Address-vector slots are reused right away (an ABA problem).** A peer that rejoins under a new key could invalidate a slot that other handles still used. Slots are now reference-counted ([#2063](https://github.com/kvcache-ai/Mooncake/pull/2063)).
+- **Transfers hung with no completion.** Two threads calling `fi_write` on the same endpoint at once corrupt the provider's internal state, and some completions are never delivered. Requesting `FI_THREAD_SAFE` on the domain does not prevent this. Each NIC's endpoint now has its own lock, so posts to it are serialized.
+- **Transfers failed instead of slowing down.** When more requests are in flight than the NIC's send queue can hold, EFA does not push back: the requests time out and fail. Mooncake used to assume a fixed queue depth. It now reads the real depth from the provider for each device and never posts more than that ([#3296](https://github.com/kvcache-ai/Mooncake/pull/3296)).
+- **One peer's restart broke transfers to others.** libfabric hands out address-table slots by index and reuses a freed index right away. When a peer reconnected, removing its old entry could free a slot that newer handles were still sending to. Slots are now reference-counted, so a slot is freed only after its last user is gone ([#2063](https://github.com/kvcache-ai/Mooncake/pull/2063)).
 
-A bandwidth benchmark catches none of these.
+A bandwidth benchmark catches none of these, because it runs one peer at steady state.
 
-### 4. Packaging
-
-Two packaging decisions removed most of the support questions we got:
-
-- **libfabric is loaded at runtime (`dlopen`), never bundled** ([#4354](https://github.com/kvcache-ai/Mooncake/pull/4354), [#2271](https://github.com/kvcache-ai/Mooncake/pull/2271)). NCCL's `aws-ofi-nccl` plugin uses the system libfabric. A second copy in the same process takes the EFA device, NCCL sees an empty provider list and quietly falls back to TCP. So the wheel uses the libfabric installed with the EFA driver, and it still imports on hosts without libfabric.
-- **EFA devices are discovered through libfabric** ([#4968](https://github.com/kvcache-ai/Mooncake/pull/4968)), and auto-discovery installs the EFA transport when `protocol=efa` ([#4608](https://github.com/kvcache-ai/Mooncake/pull/4608)). Mooncake Store needs no device list.
-
-### 5. Mooncake Store: registering terabytes of host memory
+### 4. Mooncake Store: registering terabytes of host memory
 
 A Store node pools hundreds of gigabytes to terabytes of host DRAM, and every byte must be registered with EFA before a peer can read it. This runs into two device limits that GPU KV caches rarely hit:
 
@@ -107,6 +100,13 @@ Which kind of huge page to use depends on what you control:
 - **`memfd` buffers**, such as the SGLang HiCache host pool, cannot use THP, so they need hugetlb.
 
 Store nodes need no GPU. A CPU-only `r8i.48xlarge` with one EFA brings up a 1 TB THP segment in about a minute, and Store put/get reaches about 8.5 GiB/s, the line rate of its single NIC.
+
+### 5. Packaging
+
+Two packaging decisions removed most of the support questions we got:
+
+- **libfabric is loaded at runtime (`dlopen`), never bundled** ([#4354](https://github.com/kvcache-ai/Mooncake/pull/4354), [#2271](https://github.com/kvcache-ai/Mooncake/pull/2271)). NCCL's `aws-ofi-nccl` plugin uses the system libfabric. A second copy in the same process takes the EFA device, NCCL sees an empty provider list and quietly falls back to TCP. So the wheel uses the libfabric installed with the EFA driver, and it still imports on hosts without libfabric.
+- **EFA devices are discovered through libfabric** ([#4968](https://github.com/kvcache-ai/Mooncake/pull/4968)), and auto-discovery installs the EFA transport when `protocol=efa` ([#4608](https://github.com/kvcache-ai/Mooncake/pull/4608)). Mooncake Store needs no device list.
 
 ## Performance
 
@@ -193,7 +193,7 @@ vllm-router --policy round_robin --vllm-pd-disaggregation \
 
 - **Use private IPs** in the router. It forwards these addresses for the KV handshake, so `127.0.0.1` stalls traffic.
 - **Keep the defaults.** Every number above was measured without any `MC_*` overrides. If your launch scripts still set tuning variables from an older release, remove them when you upgrade.
-- **Back large host buffers with huge pages** (see [Mooncake Store](#5-mooncake-store-registering-terabytes-of-host-memory) above). With 4 KB pages, one EFA NIC can map only about 88 GiB.
+- **Back large host buffers with huge pages** (see [Mooncake Store](#4-mooncake-store-registering-terabytes-of-host-memory) above). With 4 KB pages, one EFA NIC can map only about 88 GiB.
 - **Benchmark with `--block_size=1048576 --gpu_id=-1`** on both sides.
 - When something fails, **check the Mooncake version first**. Most field issues we saw, such as CQ-drain timeouts, an empty `fi_getinfo` list, or stale peer descriptors after a Store scale-out, were already fixed in a newer release.
 
