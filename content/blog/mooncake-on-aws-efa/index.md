@@ -90,12 +90,12 @@ Two packaging decisions removed most of the support questions we got:
 | Instance | EFA (line rate) | Accelerator-to-accelerator write | CPU-to-CPU write |
 |---|---|---|---|
 | `p6-b300.48xlarge` (8 × B300) | 16 × 400 Gbps (800 GB/s) | **780 GB/s** (97.5%) | 283 GB/s |
-| `p5.48xlarge` (8 × H100) | 32 × 100 Gbps (400 GB/s) | **389 GB/s** (97%) | 64 GB/s |
-| `p5en.48xlarge` (8 × H200) | 16 × 200 Gbps (400 GB/s) | **365 GB/s** (91%) | 214 GB/s |
 | `p6-b200.48xlarge` (8 × B200) | 8 × 400 Gbps (400 GB/s) | **337 GB/s** (84%, 8 MB blocks) | 225 GB/s |
+| `p5en.48xlarge` (8 × H200) | 16 × 200 Gbps (400 GB/s) | **365 GB/s** (91%) | 214 GB/s |
+| `p5.48xlarge` (8 × H100) | 32 × 100 Gbps (400 GB/s) | **389 GB/s** (97%) | 64 GB/s |
 | `trn2.48xlarge` (16 × Trainium2) | 16 × 200 Gbps (400 GB/s) | **266–271 GB/s** (67%) | 113 GB/s |
 
-The two columns are limited by different things. GPUDirect RDMA moves data straight between GPU memory and the NIC without touching host DRAM, so the GPU path is limited by the fabric. Host memory traffic is limited by the host instead: by DRAM bandwidth on `p5` (DDR4), by the PCIe switch uplinks that NICs share on `p6-b200` and `p5en`, and by how fast the host accepts PCIe writes on `p6-b300` (about 143 GB/s per socket). No transport setting moves these numbers, and more NICs do not help once they are reached. For PD KV transfer the GPU column is the one that matters; the CPU column bounds Mooncake Store pools and other host-memory paths.
+The two columns are limited by different things. GPUDirect RDMA moves data straight between GPU memory and the NIC without touching host DRAM, so the GPU path is limited by the fabric. Host memory traffic is limited by the host instead: by how fast the host accepts PCIe writes on `p6-b300` (about 143 GB/s per socket), by the PCIe switch uplinks that NICs share on `p6-b200` and `p5en`, and by DRAM bandwidth on `p5` (DDR4). No transport setting moves these numbers, and more NICs do not help once they are reached. For PD KV transfer the GPU column is the one that matters; the CPU column bounds Mooncake Store pools and other host-memory paths.
 
 In practice, `block_size` is the main knob: 1 MB instead of the 64 KB default takes `p5en` from 97 GB/s to 365 GB/s.
 
