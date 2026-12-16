@@ -32,8 +32,7 @@ Mooncake's RDMA transport is built around RC (Reliable Connection) queue pairs, 
 The new transport runs on libfabric's `FI_EP_RDM` endpoint over SRD. Since the first PR ([#1509](https://github.com/kvcache-ai/Mooncake/pull/1509)) in February 2026, more than 40 EFA PRs have been merged, many of them from contributors outside AWS. Today the transport:
 
 - ships in the **default** Mooncake wheels (x86_64 and aarch64, since 0.3.14), so one package covers EFA, InfiniBand and RoCE;
-- moves **CUDA GPU memory, host memory, and AWS Trainium (Neuron) HBM** directly over EFA;
-- carries PD KV transfer in production on a customer's **256 `p6-b300` nodes (2,048 B300 GPUs)**.
+- moves **CUDA GPU memory, host memory, and AWS Trainium (Neuron) HBM** directly over EFA.
 
 This post covers what had to change, how fast the result is, and how to turn it on.
 
