@@ -1,6 +1,6 @@
 ---
 title: "Mooncake on AWS EFA: Moving KV Cache over a Connectionless Fabric"
-summary: "AWS EFA has no reliable-connection queue pairs, so Mooncake's RDMA transport cannot run on it. We built a native EFA transport on libfabric SRD, redesigned around connectionless addressing. It reaches 97.5% of line rate GPU-to-GPU, registers memory up to 6.7× faster at bring-up, brings up TB-scale Mooncake Store pools in under a minute with huge pages, ships in the default Mooncake wheel, and works with SGLang and vLLM by setting one parameter."
+summary: "AWS EFA moves data over SRD, a reliable transport that is connectionless by design, while Mooncake's RDMA transport is built on connections. We built a native EFA transport on libfabric that embraces SRD's connectionless model instead of emulating connections. It reaches 97.5% of line rate GPU-to-GPU, registers memory up to 6.7× faster at bring-up, brings up TB-scale Mooncake Store pools in under a minute with huge pages, ships in the default Mooncake wheel, and works with SGLang and vLLM by setting one parameter."
 date: 2026-12-16
 authors:
   - Mooncake community
@@ -25,9 +25,11 @@ image:
 
 Prefill/decode (PD) disaggregation puts a cross-node KV cache transfer in front of every first token. In Mooncake, that transfer goes through the **Transfer Engine**, as do the KV pool in Mooncake Store, peer-to-peer weight updates, and SSD tiering. vLLM and SGLang integrate against this one interface.
 
-On AWS, GPU instances talk to each other over the **Elastic Fabric Adapter (EFA)**, and EFA is not InfiniBand or RoCE. Its transport, **SRD (Scalable Reliable Datagram)**, is reliable but **connectionless**, and it sprays packets over many network paths, so ordering is not guaranteed. EFA has no RC queue pairs at all: `ibv_create_qp(IBV_QPT_RC)` returns `EOPNOTSUPP` on every EFA device we probed. Mooncake's RDMA transport is built on RC, so it cannot be tuned to run on EFA. It has to be replaced.
+On AWS, GPU instances talk to each other over the **Elastic Fabric Adapter (EFA)**, which takes a different approach from InfiniBand and RoCE. Its transport, **SRD (Scalable Reliable Datagram)**, is reliable and **connectionless**: the NIC spreads each flow's packets across many network paths, retransmits in hardware, and does not require delivery in order. That is what lets it route around congestion and link failures in a large, shared cloud network without relying on a lossless fabric, and a new peer is just a new address rather than a new connection.
 
-So we wrote a new transport for the Transfer Engine on top of libfabric's `FI_EP_RDM` endpoint over SRD. Since the first PR ([#1509](https://github.com/kvcache-ai/Mooncake/pull/1509)) in February 2026, more than 40 EFA PRs have been merged, many of them from contributors outside AWS. Today the transport:
+Mooncake's RDMA transport is built around RC (Reliable Connection) queue pairs, the connection model of InfiniBand and RoCE. SRD does not use that model, so rather than porting the RDMA transport, we gave Mooncake a transport designed for SRD from the start.
+
+The new transport runs on libfabric's `FI_EP_RDM` endpoint over SRD. Since the first PR ([#1509](https://github.com/kvcache-ai/Mooncake/pull/1509)) in February 2026, more than 40 EFA PRs have been merged, many of them from contributors outside AWS. Today the transport:
 
 - ships in the **default** Mooncake wheels (x86_64 and aarch64, since 0.3.14), so one package covers EFA, InfiniBand and RoCE;
 - moves **CUDA GPU memory, host memory, and AWS Trainium (Neuron) HBM** directly over EFA;
@@ -39,9 +41,9 @@ This post covers what had to change, how fast the result is, and how to turn it 
 
 ### 1. A peer is an address, not a connection
 
-Our first version followed the ibverbs habit and opened a set of endpoints per peer. On EFA every endpoint uses a hardware queue pair (QP), and a NIC has a fixed number of them (`max_qp`). If each peer uses *q* QPs on a local NIC, the NIC can serve at most ⌊Q/q⌋ peers. On `p6-b300` (Q = 768, a peer spanning 16 NICs) that is only 48 peers, far too few for a large cluster.
+Our first version carried over the connection habit from ibverbs and opened a set of endpoints per peer. Every endpoint takes a hardware queue pair (QP), and a NIC has a fixed number of them (`max_qp`), so with *q* QPs per peer on a local NIC, a NIC serves at most ⌊Q/q⌋ peers. On `p6-b300` (Q = 768, a peer spanning 16 NICs) that design tops out at 48 peers. The limit came from our design, not from SRD.
 
-The fix follows from SRD itself. A connectionless fabric does not need a connection per peer, only an address. The transport now opens **one shared endpoint per local NIC**, and a peer is a row (`fi_addr_t`) in that endpoint's address vector ([#1944](https://github.com/kvcache-ai/Mooncake/pull/1944)).
+SRD needs no connection per peer, only an address, and the shipped design uses exactly that. The transport now opens **one shared endpoint per local NIC**, and a peer is a row (`fi_addr_t`) in that endpoint's address vector ([#1944](https://github.com/kvcache-ai/Mooncake/pull/1944)).
 
 <center><img src="peer-addressing.png" alt="Per-peer endpoints vs. one shared endpoint per NIC" style="width:100%; max-width:1100px"/></center>
 
@@ -51,12 +53,12 @@ QP usage no longer grows with the number of peers, so the ceiling is gone, not j
 
 ### 2. Mooncake Store: terabytes of host memory
 
-A Store node pools hundreds of gigabytes to terabytes of host DRAM, and every byte must be registered with EFA before a peer can read it. This runs into two device limits that GPU KV caches rarely hit:
+A Store node pools hundreds of gigabytes to terabytes of host DRAM, and every byte must be registered with EFA before a peer can read it. Two properties of NIC memory registration matter at this size:
 
 - **`max_mr_size`** caps a single registration (192 GB on `p5en`).
-- **The NIC's page table** holds about 22 million entries. With 4 KB pages that covers only **about 88 GiB per NIC**. With 2 MB pages the same entries cover about 44 TB.
+- **The NIC's page table** holds about 22 million entries. With 4 KB pages that maps **about 88 GiB per NIC**; with 2 MB pages, about 44 TB.
 
-So for a Store pool, **huge pages are a requirement, not a tuning option**. Mooncake takes care of most of it:
+So TB-scale Store pools are backed by **huge pages**, and Mooncake takes care of most of it:
 
 - **Huge pages by default.** The Store allocates its segment as transparent huge pages (THP) and interleaves it across NUMA nodes ([#4393](https://github.com/kvcache-ai/Mooncake/pull/4393)). The EFA transport recognizes THP-backed memory and maps it as 2 MB pages on every NIC ([#4564](https://github.com/kvcache-ai/Mooncake/pull/4564)). No host configuration is needed, and even on a busy, fragmented `p5en` host, 8 ranks × 190 GiB set up in 40 s.
 - **Pools of any size.** A pool larger than `max_mr_size` is split into chunks automatically, each planned against the page-table budget ([#1912](https://github.com/kvcache-ai/Mooncake/pull/1912)).
