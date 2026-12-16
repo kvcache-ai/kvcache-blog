@@ -49,30 +49,32 @@ The fix follows from SRD itself. A connectionless fabric does not need a connect
 
 QP usage no longer grows with the number of peers, so the ceiling is gone, not just raised. On `p5`, where one NIC has 256 QPs, a NIC now admits peers well past 256 at a flat ~15.5 ms each. Connecting to a new peer is also much cheaper, because there is no endpoint to create and enable per NIC pair: on `p5en`, a new peer's first batch across all 16 × 16 NIC pairs takes **33.6 ms instead of 8.95 s (266×)**.
 
-### 2. Mooncake Store: registering terabytes of host memory
+### 2. Mooncake Store: terabytes of host memory
 
 A Store node pools hundreds of gigabytes to terabytes of host DRAM, and every byte must be registered with EFA before a peer can read it. This runs into two device limits that GPU KV caches rarely hit:
 
 - **`max_mr_size`** caps a single registration (192 GB on `p5en`).
 - **The NIC's page table** holds about 22 million entries. With 4 KB pages that covers only **about 88 GiB per NIC**. With 2 MB pages the same entries cover about 44 TB.
 
-So for a Store pool, **huge pages are a requirement, not a tuning option**, and Mooncake is built to register TB-scale pools quickly and on every NIC:
+So for a Store pool, **huge pages are a requirement, not a tuning option**. Mooncake takes care of most of it:
 
-| What Mooncake does | Result |
-|---|---|
-| Splits a pool larger than `max_mr_size` into chunks and plans each against the page-table budget ([#1912](https://github.com/kvcache-ai/Mooncake/pull/1912)) | 1.5 TB on 2 MB pages registers in 30.5 s on all 16 NICs of `p5en`; transfers stay at ~108 GB/s at any pool size |
-| Allocates Store segments as THP itself, interleaved across NUMA nodes, so it does not depend on host THP settings ([#4393](https://github.com/kvcache-ai/Mooncake/pull/4393)) | 8 ranks × 190 GiB on a busy, fragmented `p5en` host: set up in 40 s |
-| Recognizes THP-backed memory and registers it as 2 MB pages on every NIC ([#4564](https://github.com/kvcache-ai/Mooncake/pull/4564)) | One client reading from one `p6-b200` Store node: 72–74 GB/s with 4 MB objects |
-| Faults in hugetlb segments in parallel ([#5457](https://github.com/kvcache-ai/Mooncake/pull/5457)) | 1 TiB on 1 GB pages: 19.3 s; 256 GiB on GB200: 1.8 s |
-| Picks up segments that a newly added Store node mounts while the cluster is running ([#4970](https://github.com/kvcache-ai/Mooncake/pull/4970)) | Store pools can scale out without restarting clients |
+- **Huge pages by default.** The Store allocates its segment as transparent huge pages (THP) and interleaves it across NUMA nodes ([#4393](https://github.com/kvcache-ai/Mooncake/pull/4393)). The EFA transport recognizes THP-backed memory and maps it as 2 MB pages on every NIC ([#4564](https://github.com/kvcache-ai/Mooncake/pull/4564)). No host configuration is needed, and even on a busy, fragmented `p5en` host, 8 ranks × 190 GiB set up in 40 s.
+- **Pools of any size.** A pool larger than `max_mr_size` is split into chunks automatically, each planned against the page-table budget ([#1912](https://github.com/kvcache-ai/Mooncake/pull/1912)).
+- **Fast hugetlb setup.** If you reserve hugetlb pages, the Store faults them in in parallel ([#5457](https://github.com/kvcache-ai/Mooncake/pull/5457)).
+- **Scale out while running.** A Store node added to a running cluster is usable by existing clients without restarting them ([#4970](https://github.com/kvcache-ai/Mooncake/pull/4970)).
 
-Which kind of huge page to use depends on what you control:
+| Store node | Pool | Pages | Setup | Bandwidth to one client |
+|---|---|---|---|---|
+| `p6-b200.48xlarge` (8 EFA) | 1 TiB | THP (default) | 26.9 s | — |
+| `p6-b200.48xlarge` (8 EFA) | 1 TiB | 1 GB hugetlb | 19.3 s | 97–110 GB/s put, 90–93 GB/s get |
+| `p5en.48xlarge` (16 EFA) | 1.5 TB | 2 MB | 30.5 s | ~108 GB/s |
+| `r8i.48xlarge` (1 EFA, no GPU) | 1 TB | THP (default) | ~1 min | 8.5 GiB/s put/get (NIC line rate) |
+
+Store nodes need no GPU: a CPU-only instance with one EFA serves at that NIC's line rate. Which kind of huge page to use depends on what you control:
 
 - **In a container, or when you cannot change the host:** do nothing. The Store asks for THP on its own segment, which works with the common `enabled=madvise` default. `AnonHugePages` in `/proc/meminfo` should grow by the segment size.
 - **When you control the host:** reserve hugetlb pages (`vm.nr_hugepages`) and set `MC_STORE_USE_HUGEPAGE`. Pages are guaranteed once reserved, and setup is the fastest.
 - **`memfd` buffers**, such as the SGLang HiCache host pool, cannot use THP, so they need hugetlb.
-
-Store nodes need no GPU. A CPU-only `r8i.48xlarge` with one EFA brings up a 1 TB THP segment in about a minute, and Store put/get reaches about 8.5 GiB/s, the line rate of its single NIC.
 
 ### 3. Packaging
 
