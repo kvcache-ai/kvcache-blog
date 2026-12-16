@@ -39,7 +39,7 @@ This post covers what had to change, how fast the result is, and how to turn it 
 
 ### 1. A peer is an address, not a connection
 
-Our first version followed the ibverbs habit and opened a set of endpoints per peer. On EFA every endpoint uses a hardware queue pair (QP), and a NIC has a fixed number of them (`max_qp`). If each peer uses *q* QPs on a local NIC, the NIC can serve at most ⌊Q/q⌋ peers. On `p6-b300` (Q = 768, a peer spanning 16 NICs) that is 48 peers, and that is exactly where the first version failed in production: `fi_enable` returned `-FI_ENOMEM` on the 48th peer.
+Our first version followed the ibverbs habit and opened a set of endpoints per peer. On EFA every endpoint uses a hardware queue pair (QP), and a NIC has a fixed number of them (`max_qp`). If each peer uses *q* QPs on a local NIC, the NIC can serve at most ⌊Q/q⌋ peers. On `p6-b300` (Q = 768, a peer spanning 16 NICs) that is only 48 peers, far too few for a large cluster.
 
 The fix follows from SRD itself. A connectionless fabric does not need a connection per peer, only an address. The transport now opens **one shared endpoint per local NIC**, and a peer is a row (`fi_addr_t`) in that endpoint's address vector ([#1944](https://github.com/kvcache-ai/Mooncake/pull/1944)).
 
@@ -47,9 +47,7 @@ The fix follows from SRD itself. A connectionless fabric does not need a connect
 
 <center><p>Figure 1. Left: the first design, where each peer uses QPs on every NIC. Right: the shipped design, where QP usage stays at one per NIC however many peers there are.</p></center>
 
-QP usage no longer grows with the number of peers, so the ceiling is gone, not just raised. In a controlled test on `p5` with both ends pinned to one NIC, the old design fails at peer 256 (that NIC's `max_qp`). The new one keeps admitting peers well past 256 at a flat ~15.5 ms each. Past a configurable cap it evicts the oldest peer instead of refusing new ones.
-
-Bringing up a fresh peer also got much cheaper, because there is no longer an `fi_endpoint`/`fi_enable` per NIC pair. On `p5en` (16 × 16 NIC pairs), the first cold `submitTransfer`, which is what vLLM and SGLang hit, is **4× faster (99 ms to 26 ms)** with no caller change. In a production-shaped test where a new peer's first batch touches all 256 NIC pairs at once, that **first batch dropped from 8.95 s to 33.6 ms (266×)**. Callers that need the first request faster still can pre-open every pair with `warmup_efa_segment()` (1.1 s, down from 17 s).
+QP usage no longer grows with the number of peers, so the ceiling is gone, not just raised. On `p5`, where one NIC has 256 QPs, a NIC now admits peers well past 256 at a flat ~15.5 ms each. Connecting to a new peer is also much cheaper, because there is no endpoint to create and enable per NIC pair: on `p5en`, a new peer's first batch across all 16 × 16 NIC pairs takes **33.6 ms instead of 8.95 s (266×)**.
 
 ### 2. Mooncake Store: registering terabytes of host memory
 
@@ -58,15 +56,15 @@ A Store node pools hundreds of gigabytes to terabytes of host DRAM, and every by
 - **`max_mr_size`** caps a single registration (192 GB on `p5en`).
 - **The NIC's page table** holds about 22 million entries. With 4 KB pages that covers only **about 88 GiB per NIC**. With 2 MB pages the same entries cover about 44 TB.
 
-So for a Store pool, **huge pages are a requirement, not a tuning option**. Getting a TB-scale pool registered fast, on every NIC, took a series of fixes:
+So for a Store pool, **huge pages are a requirement, not a tuning option**, and Mooncake is built to register TB-scale pools quickly and on every NIC:
 
-| Problem | Fix | Result |
-|---|---|---|
-| A pool larger than `max_mr_size` could not be registered | Split it into chunks, and plan each chunk against the page-table budget ([#1912](https://github.com/kvcache-ai/Mooncake/pull/1912)) | 1.5 TB on 2 MB pages registers in 30.5 s on all 16 NICs; transfers reach ~108 GB/s at any pool size, vs. 26 GB/s when chunks were spread over disjoint NIC subsets |
-| Whether a segment got huge pages depended on host THP settings, and one NUMA node filled first, so THP faults stalled in compaction | Allocate the segment as THP explicitly and interleave it across NUMA nodes ([#4393](https://github.com/kvcache-ai/Mooncake/pull/4393)) | 8 ranks × 190 GiB on a fragmented `p5en`: **22 min → 40 s** |
-| THP memory reports a 4 KB `KernelPageSize`, so it was still budgeted as 4 KB pages and scattered across disjoint NIC subsets (a client saw traffic on 2 of 8 NICs) | Detect THP backing, budget at 2 MB, register each piece on every NIC, and fall back step by step if a NIC runs out ([#4564](https://github.com/kvcache-ai/Mooncake/pull/4564)) | One client reading from one `p6-b200` Store node: 72–74 GB/s with 4 MB objects |
-| With hugetlb, one thread faulted in and zeroed every page | Populate hugetlb segments in parallel ([#5457](https://github.com/kvcache-ai/Mooncake/pull/5457)) | 1 TiB on 1 GB pages: **117 s → 19.3 s**; 256 GiB on GB200: 25.2 s → 1.8 s |
-| A Store node that joins a running cluster mounts its segment piece by piece, and clients that contacted it early never saw the later pieces | Refetch a stale peer descriptor once and retry ([#4970](https://github.com/kvcache-ai/Mooncake/pull/4970)) | Scale-out test: 24,432 failed puts → 0 |
+| What Mooncake does | Result |
+|---|---|
+| Splits a pool larger than `max_mr_size` into chunks and plans each against the page-table budget ([#1912](https://github.com/kvcache-ai/Mooncake/pull/1912)) | 1.5 TB on 2 MB pages registers in 30.5 s on all 16 NICs of `p5en`; transfers stay at ~108 GB/s at any pool size |
+| Allocates Store segments as THP itself, interleaved across NUMA nodes, so it does not depend on host THP settings ([#4393](https://github.com/kvcache-ai/Mooncake/pull/4393)) | 8 ranks × 190 GiB on a busy, fragmented `p5en` host: set up in 40 s |
+| Recognizes THP-backed memory and registers it as 2 MB pages on every NIC ([#4564](https://github.com/kvcache-ai/Mooncake/pull/4564)) | One client reading from one `p6-b200` Store node: 72–74 GB/s with 4 MB objects |
+| Faults in hugetlb segments in parallel ([#5457](https://github.com/kvcache-ai/Mooncake/pull/5457)) | 1 TiB on 1 GB pages: 19.3 s; 256 GiB on GB200: 1.8 s |
+| Picks up segments that a newly added Store node mounts while the cluster is running ([#4970](https://github.com/kvcache-ai/Mooncake/pull/4970)) | Store pools can scale out without restarting clients |
 
 Which kind of huge page to use depends on what you control:
 
@@ -78,9 +76,9 @@ Store nodes need no GPU. A CPU-only `r8i.48xlarge` with one EFA brings up a 1 TB
 
 ### 3. Packaging
 
-Two packaging decisions removed most of the support questions we got:
+Two choices make the wheel easy to deploy next to other EFA software:
 
-- **libfabric is loaded at runtime (`dlopen`), never bundled** ([#4354](https://github.com/kvcache-ai/Mooncake/pull/4354), [#2271](https://github.com/kvcache-ai/Mooncake/pull/2271)). NCCL's `aws-ofi-nccl` plugin uses the system libfabric. A second copy in the same process takes the EFA device, NCCL sees an empty provider list and quietly falls back to TCP. So the wheel uses the libfabric installed with the EFA driver, and it still imports on hosts without libfabric.
+- **libfabric is loaded at runtime (`dlopen`), never bundled** ([#4354](https://github.com/kvcache-ai/Mooncake/pull/4354), [#2271](https://github.com/kvcache-ai/Mooncake/pull/2271)). Mooncake uses the libfabric installed with the EFA driver, the same one NCCL's `aws-ofi-nccl` plugin uses, so the two share the EFA devices in one process. The wheel still imports on hosts without libfabric.
 - **EFA devices are discovered through libfabric** ([#4968](https://github.com/kvcache-ai/Mooncake/pull/4968)), and auto-discovery installs the EFA transport when `protocol=efa` ([#4608](https://github.com/kvcache-ai/Mooncake/pull/4608)). Mooncake Store needs no device list.
 
 ## Performance
@@ -101,7 +99,7 @@ In practice, `block_size` is the main knob: 1 MB instead of the 64 KB default ta
 
 **Startup.** Registering a GPU buffer on every NIC buys no bandwidth, because its transfers are routed to the NICs under its own PCIe switch anyway. Mooncake therefore registers GPU memory only on those topology-local NICs by default ([#5102](https://github.com/kvcache-ai/Mooncake/pull/5102)). This cuts registration for an 8-rank KV pool of a 2.8T-parameter model from 35.0 s to 5.2 s (**6.7×**) on `p5`, and the time until both sides of a vLLM 1P1D deployment are ready from 822 s to 308 s on `p6-b300`, with unchanged bandwidth.
 
-**Cost per request.** With a 1T-parameter reasoning model (Kimi K2.6, INT4, TP=8) on two `p5en` hosts at concurrency 1, PD over EFA adds only **95 ms over an aggregated baseline at 256K input**. That request moves 8.8 GB of KV and has a 28.6 s TTFT, so the overhead is 0.33%. KV is sent chunk by chunk as prefill runs, so most of the transfer hides behind compute. NIXL's libfabric backend, an independent implementation, agrees with Mooncake to within 0.7% at every input length. Both are 45–211 ms faster than TCP. We claim no advantage over NIXL, only that the transport is not the bottleneck.
+**Cost per request.** With a 1T-parameter reasoning model (Kimi K2.6, INT4, TP=8) on two `p5en` hosts at concurrency 1, PD over EFA adds only **95 ms over an aggregated baseline at 256K input**. That request moves 8.8 GB of KV and has a 28.6 s TTFT, so the overhead is 0.33%. KV is sent chunk by chunk as prefill runs, so most of the transfer hides behind compute. NIXL's libfabric backend, an independent implementation, agrees with Mooncake to within 0.7% at every input length. Both are 45–211 ms faster than TCP: at this point the transport is not the bottleneck.
 
 **Agentic workloads.** On two `p6-b200` hosts running SGLang and DeepSeek-V4.1-Flash on [InferenceX AgentX](https://github.com/SemiAnalysisAI/agentx-harness) traces:
 
@@ -110,7 +108,7 @@ In practice, `block_size` is the main knob: 1 MB instead of the 64 KB default ta
 | PD 1P1D over Mooncake/EFA vs. aggregated | **1.40×** | 2.7 s vs. 15.0 s |
 | HiCache + Mooncake Store L3 (`write_through`) vs. no L3, round-robin routing | **1.40–1.63×** | 1.9 s vs. 16.1 s |
 
-There were zero Mooncake transfer errors across these runs. Two caveats: a single prefill instance concentrates prefixes, so the PD row also includes a cache-locality effect; and with `cache_aware` routing, conversations stay on one instance, L2 is enough, and the L3 gain drops to about 1.04×. Placing the Store on dedicated CPU-only `r8i` hosts or in the GPU hosts' own DRAM gave the same gain.
+The PD row also includes some cache locality, since one prefill instance sees every prefix. The L3 gain comes from conversations moving between instances: with `cache_aware` routing they stay on one instance, L2 is enough, and the gain drops to about 1.04×. Placing the Store on dedicated CPU-only `r8i` hosts or in the GPU hosts' own DRAM gives the same gain.
 
 ## How to Use It
 
@@ -141,14 +139,12 @@ MOONCAKE_PROTOCOL=efa sglang serve <model> --tp 8 \
   --disaggregation-transfer-backend mooncake \
   --disaggregation-bootstrap-port 8998
 
-# router; the trailing 8998 must match the prefill's bootstrap port
+# router: use private IPs, not 127.0.0.1; the trailing 8998 is the prefill's bootstrap port
 python3 -m sglang_router.launch_router --pd-disaggregation \
   --prefill "http://<prefill_private_ip>:8010" 8998 \
   --decode  "http://<decode_private_ip>:8020" \
   --host 0.0.0.0 --port 8000
 ```
-
-Older SGLang releases hardcode `rdma`. For those, apply the [patch script](https://github.com/whn09/kimi-k2-sglang/blob/main/patch_sglang_efa.sh) linked from the Mooncake docs.
 
 The same `MOONCAKE_PROTOCOL=efa` also applies when Mooncake Store is the HiCache storage backend (`--hicache-storage-backend mooncake`). If you use a storage backend, also set `--hicache-write-policy write_through`.
 
@@ -162,21 +158,14 @@ VLLM_MOONCAKE_BOOTSTRAP_PORT=8998 vllm serve <model> -tp 8 --port 8010 \
   --kv-transfer-config '{"kv_connector":"MooncakeConnector","kv_role":"kv_producer",
     "kv_connector_extra_config":{"mooncake_protocol":"efa"}}'
 
+# router: use private IPs, not 127.0.0.1
 vllm-router --policy round_robin --vllm-pd-disaggregation \
   --prefill http://<prefill_private_ip>:8010 \
   --decode  http://<decode_private_ip>:8020 \
   --kv-connector mooncake --host 0.0.0.0 --port 30000
 ```
 
-### Things worth knowing
-
-- **Use private IPs** in the router. It forwards these addresses for the KV handshake, so `127.0.0.1` stalls traffic.
-- **Keep the defaults.** Every number above was measured without any `MC_*` overrides. If your launch scripts still set tuning variables from an older release, remove them when you upgrade.
-- **Back large host buffers with huge pages** (see [Mooncake Store](#2-mooncake-store-registering-terabytes-of-host-memory) above). With 4 KB pages, one EFA NIC can map only about 88 GiB.
-- **Benchmark with `--block_size=1048576 --gpu_id=-1`** on both sides.
-- When something fails, **check the Mooncake version first**. Most field issues we saw, such as CQ-drain timeouts, an empty `fi_getinfo` list, or stale peer descriptors after a Store scale-out, were already fixed in a newer release.
-
-The full guide, with per-instance tables, environment variables and troubleshooting, is the [EFA transport documentation](https://kvcache-ai.github.io/Mooncake/design/transfer-engine/transport/efa_transport.html).
+For per-instance results, environment variables and troubleshooting, see the [EFA transport documentation](https://kvcache-ai.github.io/Mooncake/design/transfer-engine/transport/efa_transport.html).
 
 ## What's Next
 
