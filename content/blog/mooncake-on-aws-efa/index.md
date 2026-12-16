@@ -47,17 +47,20 @@ The fix follows from SRD itself. A connectionless fabric does not need a connect
 
 <center><p>Figure 1. Left: the first design, where each peer uses QPs on every NIC. Right: the shipped design, where QP usage stays at one per NIC however many peers there are.</p></center>
 
-QP usage no longer grows with the number of peers, so the ceiling is gone, not just raised. In a controlled test on `p5` with both ends pinned to one NIC, the old design fails at peer 256 (that NIC's `max_qp`). The new one keeps admitting peers well past 256 at a flat ~15.5 ms each. Past a configurable cap it evicts the oldest peer instead of refusing new ones. Bringing up a fresh peer also got much cheaper, because there is no longer an `fi_enable` per NIC pair: the **first batch to a new peer dropped from 8.95 s to 33.6 ms (266×)**.
+QP usage no longer grows with the number of peers, so the ceiling is gone, not just raised. In a controlled test on `p5` with both ends pinned to one NIC, the old design fails at peer 256 (that NIC's `max_qp`). The new one keeps admitting peers well past 256 at a flat ~15.5 ms each. Past a configurable cap it evicts the oldest peer instead of refusing new ones.
+
+Bringing up a fresh peer also got much cheaper, because there is no longer an `fi_endpoint`/`fi_enable` per NIC pair. On `p5en` (16 × 16 NIC pairs), the first cold `submitTransfer`, which is what vLLM and SGLang hit, is **4× faster (99 ms to 26 ms)** with no caller change. In a production-shaped test where a new peer's first batch touches all 256 NIC pairs at once, that **first batch dropped from 8.95 s to 33.6 ms (266×)**. Callers that need the first request faster still can pre-open every pair with `warmup_efa_segment()` (1.1 s, down from 17 s).
 
 ### 2. Register device memory on topology-local NICs only
 
-Before a NIC can read or write a buffer remotely, the buffer must be registered with that NIC. The cost is paid per libfabric domain (per NIC), so registering every buffer on every NIC multiplies it. On `p5.48xlarge`, registering 48 GPU buffers of 391 MB takes 4.4 s on 1 NIC, 17.6 s on 4, and 116 s on 32. A frontier model presents hundreds of KV buffers per rank, so bring-up time grew with the number of NICs rather than with the size of the cache.
+Before a NIC can read or write a buffer remotely, the buffer must be registered with that NIC. The cost is paid per libfabric domain (per NIC), so registering every buffer on every NIC multiplies it. On `p5.48xlarge`, registering 48 GPU buffers of 391 MB serially takes 17.6 s on 4 NICs and 123.7 s on all 32. A frontier model presents hundreds of KV buffers per rank, so bring-up time grew with the number of NICs rather than with the size of the cache.
 
 These extra registrations buy no bandwidth, because a GPU buffer's transfers are already routed to the NICs under its own PCIe switch. So the transport now registers each **GPU buffer only on its topology-local NICs**, and limits how many registrations run at once ([#3219](https://github.com/kvcache-ai/Mooncake/pull/3219), [#3210](https://github.com/kvcache-ai/Mooncake/pull/3210)). This has been the default since [#5102](https://github.com/kvcache-ai/Mooncake/pull/5102) (`MC_EFA_NIC_SELECTION=local`):
 
 | Measured | All NICs | Topology-local |
 |---|---|---|
 | 8-rank KV pool of a 2.8T-parameter model, `p5` | 35.0 s | 5.2 s (**6.7×**) |
+| vLLM TP8 KV cache registration, slowest rank, `p6-b300` | 274 s | 9 s |
 | vLLM 1P1D, both sides ready, `p6-b300` | 822 s | 308 s |
 | GPU-to-GPU bandwidth, `p6-b300`, 8 GPUs | 762 GB/s | 762 GB/s |
 
@@ -67,7 +70,7 @@ Host memory is the exception. A NUMA node's NICs are half the machine, and restr
 
 A shared endpoint puts submission, completion and address lifetime for all peers into one place. We found three problems this way, each only under production load, and each failing silently:
 
-- **Concurrent `fi_write` on one endpoint loses completions.** Domain-level `FI_THREAD_SAFE` is not enough, so submission to each NIC is serialized, and dedicated threads poll the completion queues.
+- **Concurrent `fi_write` on one endpoint loses completions.** Domain-level `FI_THREAD_SAFE` is not enough, so submission to each NIC is serialized by a per-NIC spinlock. Completion queues are drained by a separate poller thread; one thread (the default) already reaches 99.9% of peak.
 - **Going past the provider's queue depth causes timeouts, not backpressure.** The in-flight limit is now read from the provider for each device instead of being hard-coded ([#3296](https://github.com/kvcache-ai/Mooncake/pull/3296)). This is why you should **not** set `MC_MAX_WR`.
 - **Address-vector slots are reused right away (an ABA problem).** A peer that rejoins under a new key could invalidate a slot that other handles still used. Slots are now reference-counted ([#2063](https://github.com/kvcache-ai/Mooncake/pull/2063)).
 
@@ -82,17 +85,17 @@ Two packaging decisions removed most of the support questions we got:
 
 ## Performance
 
-**Raw bandwidth.** `transfer_engine_bench`, two hosts in one placement group, 1 MB blocks, all 8 accelerators:
+**Raw bandwidth.** `transfer_engine_bench`, two hosts in one placement group, buffers spread over every accelerator on the host (`--gpu_id=-1`), 1 MB blocks unless noted:
 
-| Instance | EFA | GPU-to-GPU write | % of line rate |
+| Instance | EFA | Accelerator-to-accelerator write | % of line rate |
 |---|---|---|---|
-| `p6-b300.48xlarge` (B300) | 16 × 400 Gbps | **780 GB/s** | 97.5% |
-| `p5.48xlarge` (H100) | 32 × 100 Gbps | **389 GB/s** | 97% |
-| `p5en.48xlarge` (H200) | 16 × 200 Gbps | **365 GB/s** | 91% |
-| `p6-b200.48xlarge` (B200) | 8 × 400 Gbps | **337 GB/s** | 84% |
-| `trn2.48xlarge` (Trainium2 HBM) | 16 × 200 Gbps | **266–271 GB/s** | 67% |
+| `p6-b300.48xlarge` (8 × B300) | 16 × 400 Gbps | **780 GB/s** | 97.5% |
+| `p5.48xlarge` (8 × H100) | 32 × 100 Gbps | **389 GB/s** | 97% |
+| `p5en.48xlarge` (8 × H200) | 16 × 200 Gbps | **365 GB/s** | 91% |
+| `p6-b200.48xlarge` (8 × B200) | 8 × 400 Gbps | **337 GB/s** (8 MB blocks) | 84% |
+| `trn2.48xlarge` (16 × Trainium2 HBM) | 16 × 200 Gbps | **266–271 GB/s** | 67% |
 
-GPUDirect RDMA bypasses host DRAM, so the GPU path is limited by the fabric. CPU-to-CPU numbers (64–283 GB/s depending on the instance) are limited by host memory or PCIe uplinks, and no transport setting changes that. In practice, `block_size` is the only knob that matters: 1 MB instead of the 64 KB default takes `p5en` from 97 GB/s to line rate.
+GPUDirect RDMA bypasses host DRAM, so the GPU path is limited by the fabric. CPU-to-CPU numbers (64–283 GB/s depending on the instance) are limited by host memory or PCIe uplinks, and no transport setting changes that. In practice, `block_size` is the main knob: 1 MB instead of the 64 KB default takes `p5en` from 97 GB/s to 365 GB/s.
 
 **Cost per request.** With a 1T-parameter reasoning model (Kimi K2.6, INT4, TP=8) on two `p5en` hosts at concurrency 1, PD over EFA adds only **95 ms over an aggregated baseline at 256K input**. That request moves 8.8 GB of KV and has a 28.6 s TTFT, so the overhead is 0.33%. KV is sent chunk by chunk as prefill runs, so most of the transfer hides behind compute. NIXL's libfabric backend, an independent implementation, agrees with Mooncake to within 0.7% at every input length. Both are 45–211 ms faster than TCP. We claim no advantage over NIXL, only that the transport is not the bottleneck.
 
@@ -109,7 +112,7 @@ There were zero Mooncake transfer errors across these runs. Two caveats: a singl
 
 ### Install
 
-EFA instances (`p5`/`p5en`/`p6-b200`/`p6-b300`/`trn1`/`trn2`, …) come with the EFA driver and libfabric preinstalled. Install the default wheel:
+EFA instances (`p5`/`p5en`/`p6-b200`/`p6-b300`/`trn1`/`trn2`, …) come with the EFA driver and libfabric preinstalled. Mooncake needs libfabric 1.18 or newer and rejects older distro packages with an explicit error. Install the default wheel:
 
 ```bash
 pip install mooncake-transfer-engine            # CUDA 12
@@ -128,15 +131,21 @@ Set one environment variable ([sglang#25083](https://github.com/sgl-project/sgla
 
 ```bash
 # prefill (decode is the same with --disaggregation-mode decode)
+# prefill (decode: same, with --port 8020 --disaggregation-mode decode)
 MOONCAKE_PROTOCOL=efa sglang serve <model> --tp 8 \
+  --host 0.0.0.0 --port 8010 \
   --disaggregation-mode prefill \
   --disaggregation-transfer-backend mooncake \
   --disaggregation-bootstrap-port 8998
 
+# router; the trailing 8998 must match the prefill's bootstrap port
 python3 -m sglang_router.launch_router --pd-disaggregation \
   --prefill "http://<prefill_private_ip>:8010" 8998 \
-  --decode  "http://<decode_private_ip>:8020"
+  --decode  "http://<decode_private_ip>:8020" \
+  --host 0.0.0.0 --port 8000
 ```
+
+Older SGLang releases hardcode `rdma`. For those, apply the [patch script](https://github.com/whn09/kimi-k2-sglang/blob/main/patch_sglang_efa.sh) linked from the Mooncake docs.
 
 The same `MOONCAKE_PROTOCOL=efa` also applies when Mooncake Store is the HiCache storage backend (`--hicache-storage-backend mooncake`). If you use a storage backend, also set `--hicache-write-policy write_through`.
 
@@ -145,17 +154,22 @@ The same `MOONCAKE_PROTOCOL=efa` also applies when Mooncake Store is the HiCache
 No code change is needed. Set the protocol in the connector config:
 
 ```bash
-vllm serve <model> -tp 8 --kv-transfer-config \
-  '{"kv_connector":"MooncakeConnector","kv_role":"kv_producer",
+# prefill (decode: same without VLLM_MOONCAKE_BOOTSTRAP_PORT, with --port 8020 and "kv_role":"kv_consumer")
+VLLM_MOONCAKE_BOOTSTRAP_PORT=8998 vllm serve <model> -tp 8 --port 8010 \
+  --kv-transfer-config '{"kv_connector":"MooncakeConnector","kv_role":"kv_producer",
     "kv_connector_extra_config":{"mooncake_protocol":"efa"}}'
-# decode: same, with "kv_role":"kv_consumer"
+
+vllm-router --policy round_robin --vllm-pd-disaggregation \
+  --prefill http://<prefill_private_ip>:8010 \
+  --decode  http://<decode_private_ip>:8020 \
+  --kv-connector mooncake --host 0.0.0.0 --port 30000
 ```
 
 ### Things worth knowing
 
 - **Use private IPs** in the router. It forwards these addresses for the KV handshake, so `127.0.0.1` stalls traffic.
-- **Leave `MC_MAX_WR` and `MC_EFA_*` unset.** The defaults are what every number above was measured with. To get a deeper queue, raise `FI_EFA_TX_SIZE` and Mooncake follows it.
-- **Use huge pages (THP or hugetlb) for large host buffers.** With 4 KB pages, one EFA registration covers at most about 88 GiB per NIC.
+- **Keep the `MC_*` defaults, and do not set `MC_MAX_WR`.** The defaults are what every number above was measured with, and a wrong `MC_MAX_WR` causes failed transfers, not just slow ones. To get a deeper queue, raise `FI_EFA_TX_SIZE` instead; Mooncake follows it.
+- **Back large buffers with huge pages.** With 4 KB pages, one EFA registration covers at most about 88 GiB. A Store segment gets THP on its own. The SGLang HiCache host pool is `memfd`-backed, so it needs hugetlb pages (`vm.nr_hugepages` plus `MC_STORE_USE_HUGEPAGE`).
 - **Benchmark with `--block_size=1048576 --gpu_id=-1`** on both sides.
 - When something fails, **check the Mooncake version first**. Most field issues we saw, such as CQ-drain timeouts, an empty `fi_getinfo` list, or stale peer descriptors after a Store scale-out, were already fixed in a newer release.
 
