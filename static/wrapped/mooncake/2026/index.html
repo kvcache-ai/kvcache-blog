@@ -28,30 +28,32 @@
       KVCache.AI
     </a>
     <div class="settings">
-      <button id="home" aria-label="Start over" hidden><span aria-hidden="true">←</span> <span>Start over</span></button>
+      <button id="home" aria-label="Start over" hidden><span aria-hidden="true">←</span> <span data-zh="返回首页">Start over</span></button>
       <button id="sound" aria-pressed="true" aria-label="Sound on">
         <span class="waves" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
         <span id="sound-text">Sound on</span>
       </button>
+      <span class="divider" aria-hidden="true"></span>
+      <button id="language" aria-label="切换到中文"><span lang="en">EN</span><span class="slash">/</span><span lang="zh">中文</span></button>
     </div>
   </header>
   <main>
     <section id="landing" aria-labelledby="title">
       <div class="year"><i></i>2026<i></i></div>
       <h1 id="title">Mooncake <em>Wrapped<span class="sparkles" aria-hidden="true"><b></b><b></b><b></b></span></em></h1>
-      <p class="intro">Your year in the Mooncake community.</p>
+      <p class="intro" data-zh="回顾你和 Mooncake 社区一起走过的这一年。">Your year in the Mooncake community.</p>
       <form id="lookup" autocomplete="off">
         <div class="search">
           <svg id="github-mark" viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path d="M12 .7A11.6 11.6 0 0 0 8.33 23.3c.58.11.79-.25.79-.56v-2.16c-3.23.7-3.91-1.37-3.91-1.37-.53-1.35-1.29-1.71-1.29-1.71-1.05-.73.08-.71.08-.71 1.17.08 1.78 1.2 1.78 1.2 1.03 1.77 2.71 1.26 3.37.96.1-.75.41-1.26.74-1.55-2.58-.29-5.29-1.29-5.29-5.74 0-1.27.45-2.31 1.2-3.12-.12-.3-.52-1.48.11-3.08 0 0 .98-.31 3.2 1.19a11.2 11.2 0 0 1 5.82 0c2.22-1.5 3.19-1.19 3.19-1.19.64 1.6.24 2.78.12 3.08a4.5 4.5 0 0 1 1.19 3.12c0 4.46-2.71 5.44-5.3 5.73.42.36.79 1.07.79 2.16v3.19c0 .31.21.68.8.56A11.6 11.6 0 0 0 12 .7Z"/></svg>
           <input id="handle" autocapitalize="none" spellcheck="false" maxlength="40" placeholder="GitHub username" aria-label="GitHub username" role="combobox" aria-expanded="false" aria-controls="choices" aria-autocomplete="list">
-          <button class="primary" type="submit"><span>Unwrap</span><span class="arrow" aria-hidden="true">→</span></button>
+          <button class="primary" type="submit"><span data-zh="开启回顾">Unwrap</span><span class="arrow" aria-hidden="true">→</span></button>
         </div>
         <div id="choices" role="listbox" hidden></div>
         <div id="error" role="alert"></div>
       </form>
       <button id="demo" class="text-link">
         <span class="play-icon" aria-hidden="true"></span>
-        <span>Watch a sample recap</span>
+        <span data-zh="观看个人示例">Watch a sample recap</span>
       </button>
     </section>
     <section id="recap" hidden>
@@ -67,7 +69,7 @@
         <button class="circle" id="prev" aria-label="Previous chapter">←</button>
         <button class="circle" id="toggle"><span class="play-icon"></span></button>
         <span id="position"></span>
-        <span class="sample-note">Sample data</span>
+        <span class="sample-note" data-zh="示例数据">Sample data</span>
         <button class="primary" id="next"></button>
       </nav>
     </section>
@@ -77,15 +79,15 @@
       <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true">
         <circle cx="9" cy="8" r="3.5"/><path d="M2 20v-1a6 5 0 0 1 6-5h2a6 5 0 0 1 6 5v1M16 5a3.5 3.5 0 0 1 0 6.5M18 14.5a5 5 0 0 1 4 5"/>
       </svg>
-      <span>Community recap</span> <span aria-hidden="true">↗</span>
+      <span data-zh="社区年度回顾">Community recap</span> <span aria-hidden="true">↗</span>
     </button>
-    <button id="about" class="text-link"><span class="info" aria-hidden="true">i</span><span>Sample data</span></button>
+    <button id="about" class="text-link"><span class="info" aria-hidden="true">i</span><span data-zh="示例数据说明">Sample data</span></button>
   </footer>
   <dialog id="notes">
     <form method="dialog"><button class="circle" aria-label="Close">×</button></form>
-    <h2>About this preview</h2>
-    <p>Every contribution, profile, and community total in this preview is fictional. Your username picks a repeatable example in this browser. No GitHub account or sign-in is needed.</p>
-    <p>Try a different perspective</p>
+    <h2 data-zh="关于本次预览">About this preview</h2>
+    <p data-zh="本次预览的个人贡献、协作关系和社区统计均为虚构示例。用户名只在浏览器中用于生成固定样例，无需登录 GitHub。">Every contribution, profile, and community total in this preview is fictional. Your username picks a repeatable example in this browser. No GitHub account or sign-in is needed.</p>
+    <p data-zh="选择一种贡献经历">Try a different perspective</p>
     <div id="profiles"></div>
   </dialog>
   <div id="arrival" hidden role="status"><i></i><span></span></div>

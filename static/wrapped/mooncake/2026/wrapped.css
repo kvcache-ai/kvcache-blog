@@ -80,6 +80,11 @@ header { padding: clamp(20px, 3.8vh, 46px) var(--edge) 8px }
 .brand svg { width: 40px; color: var(--gold) }
 .settings { display: flex; align-items: center; gap: 22px; font-size: 14px; font-weight: 500 }
 .settings button { min-height: 40px; text-shadow: 0 1px 8px #000 }
+.divider { height: 17px; width: 1px; background: #ffffff57 }
+#language { gap: 9px; color: #ccdaeb; white-space: nowrap }
+#language span { pointer-events: none }
+#language .slash { opacity: .44 }
+html[lang="en"] #language [lang="en"], html[lang="zh"] #language [lang="zh"] { color: var(--gold) }
 .waves { display: flex; gap: 2px; align-items: center; height: 21px }
 .waves i { width: 2px; background: currentColor; height: 6px; border-radius: 2px }
 .waves i:nth-child(even) { height: 13px; animation-delay: -.27s }
@@ -215,6 +220,10 @@ body.playing { grid-template-rows: auto 1fr }
 .actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 20px; align-items: center }
 .chip { background: #0a193699; border: 1px solid var(--hairline); border-radius: 40px; padding: 9px 17px; font-size: 14px }
 .chip[aria-pressed="true"] { color: var(--gold); background: #ffda9814; border-color: #ffda988f }
+html[lang="zh"] h2 { font-family: "Songti SC", "Noto Serif CJK SC", serif; font-size: 32px; line-height: 1.3 }
+html[lang="zh"] #copy h2 { font-size: clamp(42px,5vw,84px); line-height: 1.24; margin: .32em 0 }
+html[lang="zh"] #copy em { font-family: inherit; font-style: normal }
+html[lang="zh"] #copy p { line-height: 1.8; max-width: 26em }
 @media(min-aspect-ratio: 19/10) {
   #cover { height: 100%; width: 180svh; mask-image: linear-gradient(90deg,transparent,black 12%,black 96%,transparent); left: 57% }
 }
@@ -234,6 +243,7 @@ body.playing { grid-template-rows: auto 1fr }
   .settings { gap: 13px; font-size: 13px }
   .sample-note { position: absolute; top: 50px; left: var(--edge); border: 0; padding: 0; font-size: 10px }
   .settings button { min-width: 32px }
+  #language { gap: 6px }
   #sound-text, #home span:last-child { display: none }
   #home { font-size: 20px }
   #cover {
@@ -265,6 +275,7 @@ body.playing { grid-template-rows: auto 1fr }
   #scene { width: min(86vw, 40svh) }
   #poster { max-width: 84vw; max-height: 39svh; border-radius: 9px }
   #copy h2 { font-size: clamp(44px, min(13vw,7.2svh),74px); margin: .23em 0 }
+  html[lang="zh"] #copy h2 { font-size: clamp(32px,8.8vw,50px) }
   #copy .eyebrow { font-size: 11px; gap: 8px; justify-content: center }
   #copy .eyebrow::before { font-size: 15px }
   #copy p { margin-inline: auto; font-size: clamp(15px, 3.9vw, 19px); max-width: 38ch }
@@ -278,6 +289,11 @@ body.playing { grid-template-rows: auto 1fr }
   .chip { padding: 8px 14px; font-size: 13px }
   #position { font-size: 13px }
   #next { padding-inline: 14px }
+}
+@media(max-width: 375px) {
+  header { gap: 8px }
+  .settings { gap: 6px }
+  .divider { display: none }
 }
 @media(max-width: 430px) and (max-height: 740px) {
   header { padding-top: 7px }
@@ -294,6 +310,8 @@ body.playing { grid-template-rows: auto 1fr }
   #story { gap: 9px; padding: 4px 0 12px }
   #copy h2 { font-size: min(11.5vw,6.7svh) }
   #copy p { font-size: 14px }
+  html[lang="zh"] #copy h2 { font-size: min(9.5vw,5.5svh) }
+  html[lang="zh"] #copy p { line-height: 1.5 }
   #copy .detail, .actions, .metrics { margin-top: 9px }
   .chip { padding: 7px 11px; font-size: 12px }
   .settings { gap: 6px }
@@ -313,6 +331,8 @@ body.playing { grid-template-rows: auto 1fr }
   #demo { margin-top: 2px }
   #story { grid-template-columns: 50% 50%; text-align: left; padding: 0; gap: 0; justify-items: normal }
   #copy h2 { font-size: min(6vw,10vh) }
+  html[lang="zh"] #copy h2 { font-size: min(5vw,8vh) }
+  html[lang="zh"] #copy p { line-height: 1.5 }
   #copy p, #copy .detail { font-size: 14px }
   #art { grid-row: auto }
   #scene, #poster { max-width: 40vw; width: auto; max-height: 55vh }

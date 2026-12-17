@@ -225,7 +225,7 @@ function dna(g, data, time) {
   rows.forEach((row,i) => text(g, row, i === 4 ? 0 : (i % 2 ? 207 : -207), 285 + Math.floor(i/2)*65, 35, palette[i], undefined, 390));
 }
 
-function orbit(g, data, time) {
+function orbit(g, data, time, t) {
   const max = data.months[data.peak];
   moon(g, 137);
   for (let i = 0; i < 12; i++) {
@@ -238,7 +238,7 @@ function orbit(g, data, time) {
     if (highlighted) star(g,x,y,30);
     else circle(g,x,y,n ? 9 : 4,color);
     text(g, n, ...point(reach + 41, angle), 35, color);
-    text(g, monthLabels[i], ...point(463, angle), 33, highlighted ? gold : white);
+    text(g, t(monthLabels[i], (i + 1) + '月'), ...point(463, angle), 33, highlighted ? gold : white);
   }
 }
 
@@ -286,9 +286,9 @@ function review(g, data, time) {
   line(g,[-22,34],[85,-73],gold,16);
 }
 
-function journey(g, data, time) {
-  const labels = data.community ? ['RFC', 'PR', 'Review', 'v0.3.14'] :
-    ['#' + data.pr, 'Review', 'Merge', 'v0.3.14'];
+function journey(g, data, time, t) {
+  const labels = data.community ? ['RFC', 'PR', t('Review', '评审'), 'v0.3.14'] :
+    ['#' + data.pr, t('Review', '评审'), t('Merge', '合入'), 'v0.3.14'];
   const stops = [[-329,268],[70,139],[-90,-133],[259,-309]];
   const progress = Math.min(3, time * .85);
   for (let i = 1; i < stops.length; i++) {
@@ -367,7 +367,7 @@ function identity(g, data, time) {
   text(g, '2 0 2 6',0,130,37);
 }
 
-function revealCake(g, data, time, cake) {
+function revealCake(g, data, time, t, cake) {
   const stamp = ease((time - 1.65) * 1.25);
   const r = 297 + 98 * stamp;
   if (stamp < 1) moon(g,r);
@@ -411,7 +411,7 @@ function revealCake(g, data, time, cake) {
 
 const scenes = { landing, blocks, dna, orbit, network, review, journey, identity, cake: revealCake };
 
-export function animate(canvas, scene, data, cake) {
+export function animate(canvas, scene, data, cake, t) {
   const g = canvas.getContext('2d');
   const start = performance.now();
   let frame;
@@ -420,7 +420,7 @@ export function animate(canvas, scene, data, cake) {
     g.save();
     g.translate(540,540);
     const time = reduce.matches ? 4 : (now - start) / 1000;
-    scenes[scene](g,data,time,cake);
+    scenes[scene](g, data, time, t, cake);
     g.restore();
     if (!reduce.matches) frame = requestAnimationFrame(paint);
   }
@@ -558,7 +558,7 @@ function drawProfile(g, data, avatar, x, y, size) {
   g.restore();
 }
 
-export function drawPoster(canvas, data, cake, format, avatar) {
+export function drawPoster(canvas, data, cake, format, avatar, t) {
   const sizes = { '9:16': [1080,1920], '1:1': [1080,1080], '16:9': [1920,1080] };
   const [w,h] = sizes[format];
   canvas.width = w;
@@ -595,19 +595,20 @@ export function drawPoster(canvas, data, cake, format, avatar) {
   g.drawImage(cake,cakeX-r,cakeY-r,r*2,r*2);
   const mid = tall ? 1308 : wide ? 407 : 721;
   if (data.community) {
-    text(g, 'Mooncake community', x, mid, tall || wide ? 46 : 33);
+    text(g, t('Mooncake community', 'Mooncake 社区'), x, mid, tall || wide ? 46 : 33);
   } else {
     drawProfile(g, data, avatar, x, mid, tall ? 122 : wide ? 112 : 82);
   }
-  text(g, data.titles[0], x, tall ? 1465 : wide ? 550 : 821, tall ? 114 : wide ? 103 : 74, gold, serif, 870);
+  const titleSize = t(tall ? 114 : wide ? 103 : 74, tall ? 82 : wide ? 75 : 52);
+  text(g, t(...data.titles[0]), x, tall ? 1465 : wide ? 550 : 821, titleSize, gold, serif, 870);
   const stats = [
-    [data.merged,'PRs merged'],
-    [data.reviewed,'PRs reviewed'],
-    [data.active,'active months'],
+    [data.merged, t('PRs merged', '合入 PR')],
+    [data.reviewed, t('PRs reviewed', '评审 PR')],
+    [data.active, t('active months', '活跃月份')],
   ];
-  if (data.community) stats[2] = [data.contributors,'contributors'];
-  else if (data.reviewer) stats[0] = [data.mentees,'newcomers helped'];
-  else if (data.first) stats[1] = [data.partners,'collaborators'];
+  if (data.community) stats[2] = [data.contributors, t('contributors', '贡献者')];
+  else if (data.reviewer) stats[0] = [data.mentees, t('newcomers helped', '帮助新人')];
+  else if (data.first) stats[1] = [data.partners, t('collaborators', '合作伙伴')];
   const baseline = tall ? 1620 : wide ? 708 : 914;
   const gap = w === h ? 245 : 285;
   stats.forEach(([number,label],i) => {
@@ -617,7 +618,7 @@ export function drawPoster(canvas, data, cake, format, avatar) {
   });
   const bottom = h - (tall ? 117 : wide ? 125 : 77);
   const footer = ['KVCache.AI'];
-  if (data.percentile) footer.push('Top ' + data.percentile + '% by merged PRs');
-  footer.push('Sample data');
+  if (data.percentile) footer.push(t('Top ' + data.percentile + '% by merged PRs', '合入 PR 数前 ' + data.percentile + '%'));
+  footer.push(t('Sample data', '示例数据'));
   text(g, footer.join('    /    '), x, bottom, tall || wide ? 30 : 23, '#cfd7e9');
 }

@@ -7,6 +7,8 @@ const choices = byId('choices');
 const sound = byId('sound');
 const motion = matchMedia('(prefers-reduced-motion: reduce)');
 const url = new URL(location.href);
+let language = url.searchParams.get('lang') === 'zh' ? 'zh' : 'en';
+const t = (en, zh) => language === 'zh' ? zh : en;
 
 let data;
 let cake;
@@ -36,17 +38,39 @@ function button(label, action, style = 'chip') {
   return node;
 }
 
+function translate() {
+  document.documentElement.lang = language;
+  for (const node of document.querySelectorAll('[data-zh]')) {
+    node.dataset.en ??= node.textContent;
+    node.textContent = t(node.dataset.en, node.dataset.zh);
+  }
+  byId('language').ariaLabel = t('切换到中文', 'Switch to English');
+  byId('home').ariaLabel = t('Start over', '返回首页');
+  byId('prev').ariaLabel = t('Previous chapter', '上一章');
+  byId('progress').ariaLabel = t('Chapters', '章节');
+  byId('notes').querySelector('button').ariaLabel = t('Close', '关闭');
+  handle.placeholder = handle.ariaLabel = t('GitHub username', 'GitHub 用户名');
+  byId('profiles').replaceChildren(...profiles.map(profileButton));
+  setSound(soundEnabled);
+  if (data) {
+    slides = chapters(data, t);
+    renderSlide();
+  }
+}
+
 function updateUrl() {
   url.searchParams.delete('u');
   url.searchParams.delete('community');
   if (data?.community) url.searchParams.set('community', '1');
   else if (data) url.searchParams.set('u', data.login);
+  if (language === 'zh') url.searchParams.set('lang', 'zh');
+  else url.searchParams.delete('lang');
   history.replaceState(null, '', url);
 }
 
 function setSound(enabled) {
   soundEnabled = enabled;
-  const label = enabled ? 'Sound on' : 'Sound off';
+  const label = enabled ? t('Sound on','声音已开') : t('Sound off','声音已关');
   sound.setAttribute('aria-pressed', String(enabled));
   sound.ariaLabel = label;
   byId('sound-text').textContent = label;
@@ -98,7 +122,7 @@ function profileButton({ login, role }) {
     byId('notes').close();
     start(login);
   });
-  node.append(element('small', role));
+  node.append(element('small', t(...role)));
   return node;
 }
 
@@ -111,7 +135,7 @@ function hideChoices() {
 
 function suggest() {
   hideChoices();
-  byId('error').textContent = '';
+  byId('error').replaceChildren();
   const query = handle.value.trim().replace(/^@/,'').toLowerCase();
   const matches = profiles.filter(({ login }) => login.includes(query));
   if (!matches.length) return;
@@ -149,6 +173,13 @@ handle.addEventListener('keydown', event => {
   }
 });
 
+function showError(en, zh) {
+  const message = element('span', t(en, zh));
+  message.dataset.en = en;
+  message.dataset.zh = zh;
+  byId('error').replaceChildren(message);
+}
+
 function validName(value) {
   return /^[a-z0-9](?:[a-z0-9]|-(?=[a-z0-9])){0,38}$/i.test(value);
 }
@@ -159,7 +190,7 @@ byId('lookup').addEventListener('submit', event => {
   hideChoices();
   if (!login) return start('luna-dev');
   if (!validName(login)) {
-    byId('error').textContent = 'Use a GitHub username, such as luna-dev.';
+    showError('Use a GitHub username, such as luna-dev.', '请输入有效的 GitHub 用户名，例如 luna-dev。');
     return;
   }
   start(login);
@@ -172,16 +203,16 @@ async function start(login, community = false) {
   const arrival = byId('arrival');
   arrival.hidden = false;
   byId('landing').inert = true;
-  arrival.lastElementChild.textContent = 'Connecting to Mooncake Store…';
+  arrival.lastElementChild.textContent = t('Connecting to Mooncake Store…','正在连接 Mooncake Store…');
   const step = () => new Promise(resolve => setTimeout(resolve, motion.matches ? 0 : 580));
   try {
     await Promise.all([ready, step(), document.fonts.load('100px Instrument'), document.fonts.load('16px "DM Sans"')]);
-    arrival.lastElementChild.textContent = 'Cache hit! Restoring 2026…';
+    arrival.lastElementChild.textContent = t('Cache hit! Restoring 2026…','缓存命中！正在恢复 2026…');
     const recap = sample(login.toLowerCase(), community);
     [avatar] = await Promise.all([loadAvatar(recap), step()]);
     data = recap;
     cake = bake(data);
-    slides = chapters(data);
+    slides = chapters(data, t);
     auto = !motion.matches;
     byId('landing').hidden = true;
     document.querySelector('footer').hidden = true;
@@ -194,7 +225,7 @@ async function start(login, community = false) {
   } catch (error) {
     console.error(error);
     home();
-    byId('error').textContent = 'Could not load the artwork. Refresh to try again.';
+    showError('Could not load the artwork. Refresh to try again.', '图片加载失败，请刷新后重试。');
   } finally {
     loading = false;
     byId('landing').inert = false;
@@ -223,7 +254,7 @@ function save(canvas, name, trigger) {
   const downloadName = 'mooncake-2026-' + data.login + '-' + name + '.png';
   canvas.toBlob(blob => {
     if (!blob) {
-      trigger.textContent = 'Try again';
+      trigger.textContent = t('Try again', '重试');
       return;
     }
     const link = element('a');
@@ -237,26 +268,26 @@ function save(canvas, name, trigger) {
 function posterControls(copy) {
   const formats = element('div', undefined, 'actions');
   const poster = byId('poster');
-  const owner = data.community ? 'the Mooncake community' : data.name + ' (@' + data.login + ')';
-  poster.ariaLabel = 'Mooncake Wrapped 2026 poster for ' + owner;
+  const owner = data.community ? t('the Mooncake community', 'Mooncake 社区') : data.name + ' (@' + data.login + ')';
+  poster.ariaLabel = t('Mooncake Wrapped 2026 poster for ' + owner, owner + ' 的 Mooncake 2026 年度海报');
   function choose(shape) {
     format = shape;
     for (const node of formats.children) node.setAttribute('aria-pressed',String(node.textContent === shape));
-    drawPoster(poster, data, cake, format, avatar);
+    drawPoster(poster, data, cake, format, avatar, t);
   }
   for (const shape of ['9:16','1:1','16:9']) formats.append(button(shape, () => choose(shape)));
   choose(format);
   const actions = element('div', undefined, 'actions');
   actions.append(
-    button('Save poster ↓', event => save(poster,format.replace(':','x'),event.currentTarget), 'primary'),
-    button('Mooncake PNG ↓', event => save(cake,'cake',event.currentTarget)),
-    button('Copy link', async event => {
+    button(t('Save poster ↓','下载海报 ↓'), event => save(poster,format.replace(':','x'),event.currentTarget), 'primary'),
+    button(t('Mooncake PNG ↓','透明月饼 ↓'), event => save(cake,'cake',event.currentTarget)),
+    button(t('Copy link','复制链接'), async event => {
       const trigger = event.currentTarget;
       try {
         await navigator.clipboard.writeText(location.href);
-        trigger.textContent = 'Copied!';
+        trigger.textContent = t('Copied!','已复制');
       } catch {
-        window.prompt('Copy this recap link', location.href);
+        window.prompt(t('Copy this recap link', '复制此回顾链接'), location.href);
       }
     })
   );
@@ -289,7 +320,7 @@ function writeSlide(slide) {
 function schedule() {
   clearTimeout(timer);
   const toggle = byId('toggle');
-  toggle.ariaLabel = auto ? 'Pause slideshow' : 'Play slideshow';
+  toggle.ariaLabel = auto ? t('Pause slideshow','暂停播放') : t('Play slideshow','自动播放');
   toggle.replaceChildren(element('span',undefined,auto ? 'pause' : 'play-icon'));
   if (auto && !document.hidden) timer = setTimeout(() => show(index + 1), 8000);
 }
@@ -297,6 +328,12 @@ function schedule() {
 function show(target) {
   if (!slides[target]) return;
   index = target;
+  renderSlide();
+  chime();
+  window.scrollTo(0,0);
+}
+
+function renderSlide() {
   stopAnimation?.();
   const slide = slides[index];
   const final = slide.scene === 'poster';
@@ -304,8 +341,8 @@ function show(target) {
   byId('toggle').hidden = final;
   byId('prev').disabled = !index;
   byId('position').textContent = (index+1) + ' / ' + slides.length;
-  const next = final ? 'Replay' : slide.scene === 'cake' ? 'My poster' :
-    slides[index+1].scene === 'cake' ? 'Bake mooncake' : 'Next';
+  const next = final ? t('Replay','重新播放') : slide.scene === 'cake' ? t('My poster','生成海报') :
+    slides[index+1].scene === 'cake' ? t('Bake mooncake','烘焙月饼') : t('Next','下一章');
   byId('next').replaceChildren(next, element('span', final ? '↻' : '→','arrow'));
   byId('progress').replaceChildren(...slides.map(({label},i) => {
     const step = button('', () => show(i), i < index ? 'past' : '');
@@ -316,15 +353,18 @@ function show(target) {
   byId('scene').hidden = final;
   byId('poster').hidden = !final;
   writeSlide(slide);
-  if (!final) stopAnimation = animate(byId('scene'), slide.scene, data, cake);
+  if (!final) stopAnimation = animate(byId('scene'), slide.scene, data, cake, t);
   schedule();
-  chime();
-  window.scrollTo(0,0);
 }
 
 byId('demo').onclick = () => start('luna-dev');
 byId('community').onclick = () => start('mooncake',true);
 byId('about').onclick = () => byId('notes').showModal();
+byId('language').onclick = () => {
+  language = language === 'en' ? 'zh' : 'en';
+  translate();
+  updateUrl();
+};
 byId('home').onclick = home;
 byId('prev').onclick = () => show(index - 1);
 byId('next').onclick = () => {
@@ -361,7 +401,7 @@ byId('story').addEventListener('touchend', event => {
   touch = null;
 });
 
-byId('profiles').replaceChildren(...profiles.map(profileButton));
+translate();
 document.addEventListener('click', unlockSound);
 document.addEventListener('keydown', unlockSound);
 sky(byId('stars'));
