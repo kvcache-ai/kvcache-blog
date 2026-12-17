@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <defs>
+    <linearGradient id="sky" x2=".6" y2="1">
+      <stop stop-color="#ffc75b"/><stop offset="1" stop-color="#ea6870"/>
+    </linearGradient>
+    <linearGradient id="visor" x2=".7" y2="1">
+      <stop stop-color="#527bc7"/><stop offset=".5" stop-color="#182954"/><stop offset="1" stop-color="#43327b"/>
+    </linearGradient>
+  </defs>
+  <path fill="url(#sky)" d="M0 0h256v256H0z"/>
+  <path fill="#fff4dc" d="M32 256q5-78 96-78t96 78"/>
+  <path fill="#526595" d="M65 176h126v34q-63 32-126 0z"/>
+  <rect x="24" y="93" width="208" height="65" rx="17" fill="#36477e"/>
+  <path fill="#fff5da" d="M39 123c0-54 27-96 89-96s89 42 89 96q0 85-89 85t-89-85"/>
+  <path fill="url(#visor)" stroke="#b1c5ef" stroke-width="7" d="M55 127q0-62 73-62t73 62q0 53-73 53t-73-53Z"/>
+  <path fill="none" stroke="#baf6ff" stroke-width="9" stroke-linecap="round" d="M77 109q9-20 34-22"/>
+  <path fill="#ffe6a5" d="m163 87 6 19 17 5-17 5-6 19-6-19-17-5 17-5zm-54 38 3 8 8 3-8 3-3 8-3-8-8-3 8-3z"/>
+  <path fill="#a6bacf" d="M80 241h96v15H80z"/>
+</svg>

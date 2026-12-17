@@ -479,7 +479,86 @@ export function sky(canvas) {
   resize();
 }
 
-export function drawPoster(canvas, data, cake, format) {
+export async function loadAvatar(data) {
+  if (!data.avatar) return null;
+  const avatar = image(data.avatar);
+  try {
+    await avatar.decode();
+    return avatar;
+  } catch {
+    // Missing profile images use the same local identicon as custom handles.
+    return null;
+  }
+}
+
+function drawAvatar(g, avatar, seed, x, y, size) {
+  g.save();
+  g.translate(x, y);
+  const r = size / 2;
+  circle(g, 0, 0, r + 5, '#0a152c', gold, 2);
+  circle(g, 0, 0, r);
+  g.clip();
+  if (avatar) {
+    g.drawImage(avatar, -r, -r, size, size);
+  } else {
+    // A symmetric five-column pattern gives each sample handle a stable avatar.
+    g.fillStyle = '#f7f4ff';
+    g.fillRect(-r, -r, size, size);
+    g.fillStyle = 'hsl(' + seed % 360 + ' 52% 43%)';
+    const bits = Math.imul(seed ^ 0x9e3779b9, 0x45d9f3b) | (1 << 6);
+    const cell = Math.floor(size / 7);
+    for (let row = 0; row < 5; row++) {
+      for (let col = -2; col <= 2; col++) {
+        if (bits & (1 << (row * 3 + Math.abs(col)))) {
+          g.fillRect((col - .5) * cell, (row - 2.5) * cell, cell, cell);
+        }
+      }
+    }
+  }
+  g.restore();
+}
+
+const githubMark = new Path2D(document.querySelector('#github-mark path').getAttribute('d'));
+
+function drawProfile(g, data, avatar, x, y, size) {
+  const login = '@' + data.login;
+  const nameSize = Math.round(size * .45);
+  const handleSize = Math.round(size * .31);
+  const nameFont = '600 ' + nameSize + 'px "DM Sans", sans-serif';
+  const handleFont = handleSize + 'px "DM Sans", sans-serif';
+  const gap = size * .25;
+  const iconWidth = handleSize * 1.3;
+  g.save();
+  g.font = nameFont;
+  const maxWidth = 850 - size - gap;
+  let name = data.name;
+  if (g.measureText(name).width > maxWidth) {
+    while (g.measureText(name + '…').width > maxWidth) name = name.slice(0, -1);
+    name += '…';
+  }
+  const nameWidth = g.measureText(name).width;
+  g.font = handleFont;
+  const handleWidth = iconWidth + g.measureText(login).width;
+  const width = Math.min(maxWidth, Math.max(nameWidth, handleWidth));
+  const left = x - (size + gap + width) / 2;
+  drawAvatar(g, avatar, data.seed, left + size / 2, y, size);
+  g.translate(left + size + gap, y);
+  g.textAlign = 'left';
+  g.textBaseline = 'middle';
+  g.font = nameFont;
+  g.fillStyle = white;
+  g.fillText(name, 0, -size * .21);
+  g.font = handleFont;
+  g.fillStyle = '#d4e2f8';
+  g.translate(0, size * .26);
+  g.fillText(login, iconWidth, 0, width - iconWidth);
+  g.translate(0, -handleSize / 2);
+  g.scale(handleSize / 24, handleSize / 24);
+  g.fill(githubMark);
+  g.restore();
+}
+
+export function drawPoster(canvas, data, cake, format, avatar) {
   const sizes = { '9:16': [1080,1920], '1:1': [1080,1080], '16:9': [1920,1080] };
   const [w,h] = sizes[format];
   canvas.width = w;
@@ -489,9 +568,9 @@ export function drawPoster(canvas, data, cake, format) {
   const x = wide ? 1300 : w / 2;
   const serif = 'Instrument, serif';
   const top = tall ? 145 : wide ? 155 : 90;
-  const r = tall ? 386 : wide ? 405 : 201;
+  const r = tall ? 370 : wide ? 405 : 185;
   const cakeX = wide ? 504 : x;
-  const cakeY = tall ? 812 : wide ? 524 : 453;
+  const cakeY = tall ? 775 : wide ? 524 : 435;
   g.fillStyle = '#071327';
   g.fillRect(0,0,w,h);
   g.globalAlpha = .23;
@@ -514,9 +593,13 @@ export function drawPoster(canvas, data, cake, format) {
     star(g,cakeX+dx,cakeY+dy, i % 3 ? 8 : 18);
   }
   g.drawImage(cake,cakeX-r,cakeY-r,r*2,r*2);
-  const mid = tall ? 1346 : wide ? 420 : 737;
-  text(g,data.community ? 'Mooncake community' : '@'+data.login,x,mid,tall || wide ? 46 : 33,white,undefined,840);
-  text(g,data.titles[0],x,mid+(tall ? 114 : wide ? 94 : 68),tall ? 114 : wide ? 103 : 79,gold,serif,870);
+  const mid = tall ? 1308 : wide ? 407 : 721;
+  if (data.community) {
+    text(g, 'Mooncake community', x, mid, tall || wide ? 46 : 33);
+  } else {
+    drawProfile(g, data, avatar, x, mid, tall ? 122 : wide ? 112 : 82);
+  }
+  text(g, data.titles[0], x, tall ? 1465 : wide ? 550 : 821, tall ? 114 : wide ? 103 : 74, gold, serif, 870);
   const stats = [
     [data.merged,'PRs merged'],
     [data.reviewed,'PRs reviewed'],
@@ -525,7 +608,7 @@ export function drawPoster(canvas, data, cake, format) {
   if (data.community) stats[2] = [data.contributors,'contributors'];
   else if (data.reviewer) stats[0] = [data.mentees,'newcomers helped'];
   else if (data.first) stats[1] = [data.partners,'collaborators'];
-  const baseline = tall ? 1620 : wide ? 686 : 903;
+  const baseline = tall ? 1620 : wide ? 708 : 914;
   const gap = w === h ? 245 : 285;
   stats.forEach(([number,label],i) => {
     const cx = x + (i-1) * gap;

@@ -1,14 +1,16 @@
 import { sample, chapters, profiles } from './sample.js';
-import { ready, sky, animate, bake, drawPoster } from './art.js';
+import { ready, sky, animate, bake, loadAvatar, drawPoster } from './art.js';
 
 const byId = id => document.getElementById(id);
 const handle = byId('handle');
 const choices = byId('choices');
+const sound = byId('sound');
 const motion = matchMedia('(prefers-reduced-motion: reduce)');
 const url = new URL(location.href);
 
 let data;
 let cake;
+let avatar;
 let slides = [];
 let index = 0;
 let format = '9:16';
@@ -16,6 +18,7 @@ let auto = false;
 let timer;
 let stopAnimation;
 let audio;
+let soundEnabled = true;
 let loading = false;
 let selected = -1;
 
@@ -41,16 +44,20 @@ function updateUrl() {
   history.replaceState(null, '', url);
 }
 
-function soundLabel() {
-  const on = audio?.state === 'running';
-  const label = on ? 'Sound on' : 'Sound off';
-  byId('sound').setAttribute('aria-pressed', String(on));
-  byId('sound').ariaLabel = label;
+function setSound(enabled) {
+  soundEnabled = enabled;
+  const label = enabled ? 'Sound on' : 'Sound off';
+  sound.setAttribute('aria-pressed', String(enabled));
+  sound.ariaLabel = label;
   byId('sound-text').textContent = label;
+  if (!enabled) {
+    audio?.close();
+    audio = null;
+  }
 }
 
 function chime() {
-  if (audio?.state !== 'running') return;
+  if (!soundEnabled || audio?.state !== 'running') return;
   const pitch = [220, 247, 293.66, 329.63, 392][index % 5];
   [1, 1.5, 2].forEach((ratio, i) => {
     const note = audio.createOscillator();
@@ -66,17 +73,27 @@ function chime() {
   });
 }
 
-byId('sound').addEventListener('click', async () => {
-  if (audio?.state === 'running') await audio.suspend();
-  else {
+// The preference starts on, but browsers may require a gesture before Web Audio can play.
+async function unlockSound(event) {
+  if (!soundEnabled || audio?.state === 'running' || (event && sound.contains(event.target))) return;
+  // Keyboard activation of a button also produces a click.
+  if (event?.type === 'keydown' && ['Enter', ' '].includes(event.key) && event.target.closest('button')) return;
+  try {
     audio ??= new AudioContext();
-    await audio.resume();
-    chime();
+    const context = audio;
+    await context.resume();
+    if (context === audio && !loading && (!event || data)) chime();
+  } catch {
+    setSound(false);
   }
-  soundLabel();
+}
+
+sound.addEventListener('click', () => {
+  setSound(!soundEnabled);
+  if (soundEnabled) unlockSound();
 });
 
-function profileButton([login, role]) {
+function profileButton({ login, role }) {
   const node = button('@' + login, () => {
     byId('notes').close();
     start(login);
@@ -96,7 +113,7 @@ function suggest() {
   hideChoices();
   byId('error').textContent = '';
   const query = handle.value.trim().replace(/^@/,'').toLowerCase();
-  const matches = profiles.filter(([login]) => login.includes(query));
+  const matches = profiles.filter(({ login }) => login.includes(query));
   if (!matches.length) return;
   choices.replaceChildren(...matches.map((profile,i) => {
     const node = profileButton(profile);
@@ -160,8 +177,9 @@ async function start(login, community = false) {
   try {
     await Promise.all([ready, step(), document.fonts.load('100px Instrument'), document.fonts.load('16px "DM Sans"')]);
     arrival.lastElementChild.textContent = 'Cache hit! Restoring 2026…';
-    await step();
-    data = sample(login.toLowerCase(), community);
+    const recap = sample(login.toLowerCase(), community);
+    [avatar] = await Promise.all([loadAvatar(recap), step()]);
+    data = recap;
     cake = bake(data);
     slides = chapters(data);
     auto = !motion.matches;
@@ -189,6 +207,7 @@ function home() {
   stopAnimation?.();
   data = null;
   cake = null;
+  avatar = null;
   slides = [];
   index = 0;
   byId('recap').hidden = true;
@@ -218,10 +237,12 @@ function save(canvas, name, trigger) {
 function posterControls(copy) {
   const formats = element('div', undefined, 'actions');
   const poster = byId('poster');
+  const owner = data.community ? 'the Mooncake community' : data.name + ' (@' + data.login + ')';
+  poster.ariaLabel = 'Mooncake Wrapped 2026 poster for ' + owner;
   function choose(shape) {
     format = shape;
     for (const node of formats.children) node.setAttribute('aria-pressed',String(node.textContent === shape));
-    drawPoster(poster, data, cake, format);
+    drawPoster(poster, data, cake, format, avatar);
   }
   for (const shape of ['9:16','1:1','16:9']) formats.append(button(shape, () => choose(shape)));
   choose(format);
@@ -333,12 +354,16 @@ byId('story').addEventListener('touchend', event => {
   if (!touch) return;
   const dx = event.changedTouches[0].clientX - touch.clientX;
   const dy = event.changedTouches[0].clientY - touch.clientY;
-  if (Math.abs(dx) > Math.max(55,Math.abs(dy)*1.4)) show(index + (dx < 0 ? 1 : -1));
+  if (Math.abs(dx) > Math.max(55,Math.abs(dy)*1.4)) {
+    show(index + (dx < 0 ? 1 : -1));
+    unlockSound(event);
+  }
   touch = null;
 });
 
 byId('profiles').replaceChildren(...profiles.map(profileButton));
-soundLabel();
+document.addEventListener('click', unlockSound);
+document.addEventListener('keydown', unlockSound);
 sky(byId('stars'));
 if (url.searchParams.get('community') === '1') start('mooncake',true);
 else if (validName(url.searchParams.get('u') || '')) start(url.searchParams.get('u'));

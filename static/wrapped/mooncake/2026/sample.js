@@ -1,8 +1,8 @@
 // Fictional fixtures for this preview. No GitHub profile or activity is fetched.
 export const profiles = [
-  ['luna-dev', 'Developer'],
-  ['orbit-cat', 'Reviewer'],
-  ['nova-io', 'First contribution'],
+  { login: 'luna-dev', name: 'Luna Chen', role: 'Developer', avatar: 'luna.svg' },
+  { login: 'orbit-cat', name: 'Orbit Cat', role: 'Reviewer', avatar: 'orbit.svg' },
+  { login: 'nova-io', name: 'Nova Ray', role: 'First contribution', avatar: 'nova.svg' },
 ];
 
 export function hashName(name) {
@@ -38,6 +38,7 @@ const crew = ['sora-7', 'amberbyte', 'kiko-lab', 'kai-zen', 'stella-p', 'comet-x
 
 export function sample(login, community = false) {
   const seed = hashName(login);
+  const profile = profiles.find(item => item.login === login);
   const reviewer = login === 'orbit-cat';
   const first = login === 'nova-io';
   const demo = login === 'luna-dev';
@@ -80,6 +81,8 @@ export function sample(login, community = false) {
   if (community) titles.splice(0, titles.length, 'One Mooncake');
 
   return {
+    name: profile?.name ?? login.replaceAll('-', ' ').replace(/\b\w/g, c => c.toUpperCase()),
+    avatar: profile?.avatar,
     login, seed, community, reviewer, first, topic, areas, months, peak, start, active,
     merged, reviewed, peers, partners, mentees, releases, titles: titles.slice(0, 3), counts,
     percentile: demo ? 5 : null,

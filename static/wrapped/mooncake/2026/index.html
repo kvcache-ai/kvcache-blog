@@ -29,9 +29,9 @@
     </a>
     <div class="settings">
       <button id="home" aria-label="Start over" hidden><span aria-hidden="true">←</span> <span>Start over</span></button>
-      <button id="sound" aria-pressed="false">
+      <button id="sound" aria-pressed="true" aria-label="Sound on">
         <span class="waves" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
-        <span id="sound-text"></span>
+        <span id="sound-text">Sound on</span>
       </button>
     </div>
   </header>
@@ -42,7 +42,7 @@
       <p class="intro">Your year in the Mooncake community.</p>
       <form id="lookup" autocomplete="off">
         <div class="search">
-          <svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path d="M12 .7A11.6 11.6 0 0 0 8.33 23.3c.58.11.79-.25.79-.56v-2.16c-3.23.7-3.91-1.37-3.91-1.37-.53-1.35-1.29-1.71-1.29-1.71-1.05-.73.08-.71.08-.71 1.17.08 1.78 1.2 1.78 1.2 1.03 1.77 2.71 1.26 3.37.96.1-.75.41-1.26.74-1.55-2.58-.29-5.29-1.29-5.29-5.74 0-1.27.45-2.31 1.2-3.12-.12-.3-.52-1.48.11-3.08 0 0 .98-.31 3.2 1.19a11.2 11.2 0 0 1 5.82 0c2.22-1.5 3.19-1.19 3.19-1.19.64 1.6.24 2.78.12 3.08a4.5 4.5 0 0 1 1.19 3.12c0 4.46-2.71 5.44-5.3 5.73.42.36.79 1.07.79 2.16v3.19c0 .31.21.68.8.56A11.6 11.6 0 0 0 12 .7Z"/></svg>
+          <svg id="github-mark" viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path d="M12 .7A11.6 11.6 0 0 0 8.33 23.3c.58.11.79-.25.79-.56v-2.16c-3.23.7-3.91-1.37-3.91-1.37-.53-1.35-1.29-1.71-1.29-1.71-1.05-.73.08-.71.08-.71 1.17.08 1.78 1.2 1.78 1.2 1.03 1.77 2.71 1.26 3.37.96.1-.75.41-1.26.74-1.55-2.58-.29-5.29-1.29-5.29-5.74 0-1.27.45-2.31 1.2-3.12-.12-.3-.52-1.48.11-3.08 0 0 .98-.31 3.2 1.19a11.2 11.2 0 0 1 5.82 0c2.22-1.5 3.19-1.19 3.19-1.19.64 1.6.24 2.78.12 3.08a4.5 4.5 0 0 1 1.19 3.12c0 4.46-2.71 5.44-5.3 5.73.42.36.79 1.07.79 2.16v3.19c0 .31.21.68.8.56A11.6 11.6 0 0 0 12 .7Z"/></svg>
           <input id="handle" autocapitalize="none" spellcheck="false" maxlength="40" placeholder="GitHub username" aria-label="GitHub username" role="combobox" aria-expanded="false" aria-controls="choices" aria-autocomplete="list">
           <button class="primary" type="submit"><span>Unwrap</span><span class="arrow" aria-hidden="true">→</span></button>
         </div>
