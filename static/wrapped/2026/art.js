@@ -1,0 +1,540 @@
+const tau = 2 * Math.PI;
+const gold = '#ffda98';
+const ice = '#a1cfff';
+const white = '#fff7e8';
+const palette = [gold, ice, '#c1afff', '#8cddcc', '#f19c85'];
+const reduce = matchMedia('(prefers-reduced-motion: reduce)');
+
+function image(path) {
+  const bitmap = new Image();
+  bitmap.src = './media/' + path;
+  return bitmap;
+}
+const backdrop = image('moon.webp');
+const pastry = image('pastry.webp');
+const qr = image('recap.png');
+export const ready = Promise.all([backdrop.decode(), pastry.decode(), qr.decode(), document.fonts.ready]);
+
+function point(radius, angle) {
+  return [radius * Math.cos(angle), radius * Math.sin(angle)];
+}
+
+function circle(g, x, y, r, fill, stroke, width = 1) {
+  g.beginPath();
+  g.arc(x, y, r, 0, tau);
+  if (fill) {
+    g.fillStyle = fill;
+    g.fill();
+  }
+  if (stroke) {
+    g.lineWidth = width;
+    g.strokeStyle = stroke;
+    g.stroke();
+  }
+}
+
+function line(g, a, b, color, width = 1) {
+  g.beginPath();
+  g.moveTo(...a);
+  g.lineTo(...b);
+  g.lineWidth = width;
+  g.strokeStyle = color;
+  g.stroke();
+}
+
+function glow(g, x, y, r, color) {
+  const light = g.createRadialGradient(x, y, 0, x, y, r);
+  light.addColorStop(0, color);
+  light.addColorStop(1, color.slice(0, 7) + '00');
+  circle(g, x, y, r, light);
+}
+
+function star(g, x, y, size, color = gold) {
+  glow(g, x, y, size * 1.7, color + '4d');
+  g.beginPath();
+  for (let i = 0; i < 8; i++) {
+    const [dx, dy] = point(i % 2 ? size * .19 : size, i * tau / 8);
+    g.lineTo(x + dx, y + dy);
+  }
+  g.closePath();
+  g.fillStyle = color;
+  g.fill();
+}
+
+function text(g, value, x, y, size, color = white, family = '"DM Sans", sans-serif', width = 900) {
+  g.fillStyle = color;
+  g.font = size + 'px ' + family;
+  g.textBaseline = 'middle';
+  g.textAlign = 'center';
+  g.fillText(value, x, y, width);
+}
+
+function moon(g, r) {
+  glow(g, 0, 0, r * 1.38, '#ffc78064');
+  g.save();
+  circle(g, 0, 0, r);
+  g.clip();
+  g.drawImage(backdrop, 829, 35, 658, 636, -r, -r, r * 2, r * 2);
+  g.restore();
+  circle(g, 0, 0, r, null, '#ffdfaa77', 1.5);
+}
+
+function clamp(n) {
+  return Math.min(1, Math.max(0, n));
+}
+
+function ease(n) {
+  return 1 - Math.pow(1 - clamp(n), 3);
+}
+
+// Generate a transparent, high-resolution keepsake once per profile.
+// The inner rosette records the twelve months, starting at twelve o'clock.
+export function bake(data) {
+  const cake = document.createElement('canvas');
+  cake.width = cake.height = 1200;
+  const g = cake.getContext('2d');
+  g.drawImage(pastry, 0, 0, 1200, 1200);
+  g.translate(600, 600);
+  g.lineCap = 'round';
+  const max = Math.max(...data.months);
+  const initials = data.community ? 'MC' : data.login.slice(0, 2).toUpperCase();
+  function emboss(color, offset) {
+    g.save();
+    g.translate(offset, offset);
+    g.lineWidth = 9;
+    g.strokeStyle = color;
+    circle(g, 0, 0, 285, null, color, 6);
+    circle(g, 0, 0, 118, null, color, 10);
+    for (let i = 0; i < 12; i++) {
+      const length = 177 + 73 * Math.sqrt(data.months[i] / max);
+      g.beginPath();
+      g.moveTo(0, -137);
+      g.bezierCurveTo(-30, -151, -47, -length + 35, 0, -length);
+      g.bezierCurveTo(47, -length + 35, 30, -151, 0, -137);
+      g.stroke();
+      if (data.months[i]) line(g, [0,-157], [0,-length + 26], color, 6);
+      circle(g, 0, -266, data.months[i] ? 7 : 3, color);
+      g.rotate(tau / 12);
+    }
+    const beads = 24 + data.reviewed % 29;
+    for (let i = 0; i < beads; i++) circle(g, ...point(129, tau * i / beads), 3.5, color);
+    // Fine accents on the outer band mark the releases and the user's seed.
+    for (let i = 0; i < data.releases; i++) {
+      const angle = (i + .5) * tau / 12 + (data.seed % 12) * tau / 12;
+      circle(g, ...point(259, angle), 7, null, color, 4);
+    }
+    text(g, initials, 0, 4, 133, color, 'Instrument, serif', 182);
+    text(g, '✦', 0, -75, 36, color);
+    text(g, '2026', 0, 78, 26, color);
+    g.restore();
+  }
+  emboss('#7c3105', 5);
+  emboss('#ffdf8a', -4);
+  emboss('#d47a17', 0);
+  return cake;
+}
+
+function landing(g, data, time) {
+  const r = 276;
+  moon(g, r);
+  for (let i = 0; i < 3; i++) {
+    g.save();
+    g.rotate(-.4 + i * .62);
+    g.beginPath();
+    g.ellipse(0, 0, 436, 144, 0, -.9, Math.PI + .9);
+    g.strokeStyle = i === 1 ? '#fdd7a0aa' : '#98cfff78';
+    g.lineWidth = 1.6;
+    g.stroke();
+    const a = (time * .5 + i * 2) % (tau - 1.34) - .9;
+    star(g, 436 * Math.cos(a), 144 * Math.sin(a), 20, i === 1 ? gold : white);
+    g.restore();
+  }
+  const y = -135 - 400 * (1 - ease(time / 1.5));
+  const x = -100;
+  glow(g, x, y + 78, 72, '#ffffffcc');
+  line(g, [x,y - 65], [x,y + 78], '#283351', 6);
+  g.fillStyle = '#122543';
+  g.fillRect(x, y - 64, 115, 74);
+  text(g, data.community ? 'MC' : data.login[0].toUpperCase(), x + 57, y - 24, 54, gold, 'Instrument, serif');
+}
+
+function block(g, x, y, size, color) {
+  g.save();
+  g.translate(x,y);
+  g.scale(size, size);
+  const top = [0, -1], left = [-.87,-.5], right = [.87,-.5], center = [0,0];
+  const faces = [
+    [left, center, [0,1], [-.87,.5]],
+    [center, right, [.87,.5], [0,1]],
+    [top, right, center, left],
+  ];
+  for (const [i, face] of faces.entries()) {
+    g.beginPath();
+    for (const p of face) g.lineTo(...p);
+    g.closePath();
+    g.fillStyle = ['#183457','#0c1a33','#305e89'][i];
+    g.fill();
+    g.fillStyle = color + ['92','4a','e3'][i];
+    g.fill();
+    g.strokeStyle = color;
+    g.lineWidth = .025;
+    g.stroke();
+  }
+  g.restore();
+}
+
+function blocks(g, data, time) {
+  const count = Math.min(64, data.merged);
+  const side = Math.ceil(Math.cbrt(count));
+  const unit = 415 / side;
+  glow(g, 0, 0, 490, '#528bc54d');
+  // Send one block at a time to its slot in the isometric cache.
+  const places = [];
+  for (let i = 0; i < count; i++) {
+    const col = i % side, row = Math.floor(i / side) % side;
+    const height = Math.floor(i / (side * side));
+    places.push({ i, x: (col - row) * .92, y: (row + col) * .53 - height * 1.06, depth: col + row + height });
+  }
+  places.sort((a,b) => a.depth - b.depth);
+  for (const {i,x,y} of places) {
+    const flying = 1 - ease(time * 1.25 - i / count * 2.5);
+    const [dx,dy] = point(760 * flying, i * 2.39);
+    block(g, x * unit + dx, y * unit + dy + Math.sin(time + x) * 8, unit * .92, i % 5 === 0 ? gold : ice);
+  }
+}
+
+function dna(g, data, time) {
+  const total = data.reviewer ? data.reviewed : data.merged;
+  g.save();
+  g.translate(0, -95);
+  moon(g, 171);
+  let a = -tau / 4;
+  data.counts.forEach((n, i) => {
+    const arc = n / total * tau;
+    if (n) {
+      g.beginPath();
+      g.arc(0, 0, 251, a, a + Math.max(0, arc - .024) * ease(time - i * .13));
+      g.lineWidth = 65;
+      g.strokeStyle = palette[i];
+      g.stroke();
+    }
+    a += arc;
+  });
+  g.restore();
+  const rows = data.areas.map((name,i) => name + '  ·  ' + data.counts[i]);
+  rows.forEach((row,i) => text(g, row, i === 4 ? 0 : (i % 2 ? 207 : -207), 285 + Math.floor(i/2)*65, 35, palette[i], undefined, 390));
+}
+
+function orbit(g, data, time, t) {
+  const max = data.months[data.peak];
+  moon(g, 137);
+  for (let i = 0; i < 12; i++) {
+    const n = data.months[i], angle = tau * (i / 12 - .25);
+    const highlighted = i === data.peak;
+    const color = highlighted ? gold : ice;
+    const reach = 190 + n / max * 146 * ease(time * 1.4 - i * .1);
+    line(g, point(169, angle), point(reach, angle), color, 4);
+    const [x,y] = point(reach,angle);
+    if (highlighted) star(g,x,y,30);
+    else circle(g,x,y,n ? 9 : 4,color);
+    text(g, n, ...point(reach + 41, angle), 35, color);
+    text(g, t('Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec'.split(' ')[i],(i+1)+'月'), ...point(463, angle), 33, highlighted ? gold : white);
+  }
+}
+
+function network(g, data, time) {
+  const names = data.peers;
+  names.forEach((name,i) => {
+    const a = tau * i / names.length - tau / 4 + .045 * Math.sin(time * .63 + i);
+    const [x,y] = point(355 * ease(time * 1.6 - i * .09), a);
+    const color = i ? ice : gold;
+    line(g,[0,0],[x,y],color + '8a',i ? 2 : 5);
+    const p = (time * .26 + i * .33) % 1;
+    star(g,x*p,y*p,i ? 13 : 23,color);
+    if (!i) star(g,x*(1-p),y*(1-p),15);
+    glow(g,x,y,130,color + '46');
+    circle(g,x,y,54,'#12223b',color,2);
+    text(g,name[0].toUpperCase(),x,y,60,color,'Instrument, serif');
+    text(g,(data.community ? '' : '@') + name,x,y+92,34,white,undefined,286);
+  });
+  circle(g,0,0,103,'#12223b',gold,3);
+  text(g,data.community ? 'MC' : data.login.slice(0,2).toUpperCase(),0,0,90,gold,'Instrument,serif');
+}
+
+function review(g, data, time) {
+  for (let i = 0; i < 6; i++) {
+    const y = i * 91 - 227;
+    line(g, [-450,y], [450,y], '#9bcfff36', 1.8);
+    for (let j = 0; j < 4; j++) {
+      const x = (time * 140 + j * 225 + i * 79) % 900 - 450;
+      block(g,x,y,29,x > 0 ? gold : i % 2 ? ice : '#f89770');
+    }
+  }
+  glow(g,0,0,300,'#91bdff8a');
+  g.beginPath();
+  g.moveTo(0,-221);
+  g.lineTo(169,-142);
+  g.bezierCurveTo(168,103,114,141,0,210);
+  g.bezierCurveTo(-114,141,-168,103,-169,-142);
+  g.closePath();
+  g.fillStyle = '#0f2446f5';
+  g.fill();
+  g.strokeStyle = gold;
+  g.lineWidth = 5;
+  g.stroke();
+  line(g,[-79,-23],[-22,34],gold,16);
+  line(g,[-22,34],[85,-73],gold,16);
+}
+
+function journey(g, data, time, t) {
+  const labels = data.community ? ['RFC', 'PR', 'Review', 'v0.3.14'] :
+    ['#' + data.pr, t('Review','评审'), t('Merge','合入'), 'v0.3.14'];
+  const stops = [[-329,268],[70,139],[-90,-133],[259,-309]];
+  const progress = Math.min(3, time * .85);
+  for (let i = 1; i < stops.length; i++) {
+    const [x,y] = stops[i-1], [endX,endY] = stops[i];
+    const p = clamp(progress - i + 1);
+    const bend = i % 2 ? 90 : -90;
+    const cx = (x + endX) / 2 + bend, cy = y - 100;
+    const at = u => [
+      (1-u)**2*x + 2*(1-u)*u*cx + u*u*endX,
+      (1-u)**2*y + 2*(1-u)*u*cy + u*u*endY,
+    ];
+    g.beginPath();
+    g.moveTo(x,y);
+    g.quadraticCurveTo(cx,cy,endX,endY);
+    g.setLineDash([6,12]);
+    g.lineWidth = 3;
+    g.strokeStyle = '#a4cfff76';
+    g.stroke();
+    g.setLineDash([]);
+    g.beginPath();
+    g.moveTo(x,y);
+    g.quadraticCurveTo(x+(cx-x)*p, y+(cy-y)*p, ...at(p));
+    g.strokeStyle = gold;
+    g.stroke();
+    if (p > 0 && p < 1) star(g,...at(p),38);
+  }
+  stops.forEach(([x,y],i) => {
+    const color = progress >= i ? gold : ice;
+    glow(g,x,y,96,color + '82');
+    circle(g,x,y,19,color);
+    text(g,labels[i],x + (i % 2 ? 23 : -20),y + (i === 3 ? -80 : 77),49,color);
+  });
+  // The last stage lights the upper engine and launches from the release node.
+  g.save();
+  const lift = ease((time - 3.4) / 1.7);
+  g.translate(325 + 77 * lift, -238 - 105 * lift + 6 * Math.sin(3 * time));
+  g.rotate(.6);
+  const plume = 69 + lift * 80 + Math.sin(time * 21) * 10;
+  glow(g,0,62,135,gold + '60');
+  g.fillStyle = gold;
+  g.beginPath();
+  g.moveTo(-19,45);
+  g.lineTo(0,plume);
+  g.lineTo(19,45);
+  g.fill();
+  g.fillStyle = '#e59e51';
+  g.beginPath();
+  g.moveTo(0,-10);
+  g.lineTo(49,53);
+  g.lineTo(0,33);
+  g.lineTo(-49,53);
+  g.fill();
+  g.fillStyle = white;
+  g.beginPath();
+  g.moveTo(0,-83);
+  g.quadraticCurveTo(-41,-34,-22,43);
+  g.lineTo(22,43);
+  g.quadraticCurveTo(41,-34,0,-83);
+  g.fill();
+  circle(g,0,-20,14,'#1c385c','#da9d56',5);
+  g.restore();
+}
+
+function identity(g, data, time) {
+  glow(g,0,0,475,'#ffbd5244');
+  for (let i = 0; i < 3; i++) circle(g,0,0,301+i*19,null,gold + '99',2);
+  for (let i = 0; i < 48; i++) {
+    const angle = tau * i / 48 + time * .05;
+    const length = i % 4 ? 358 : 432;
+    line(g,point(319,angle),point(length,angle),gold,2);
+    if (!(i % 4)) star(g,...point(length,angle),15);
+  }
+  moon(g,261);
+  circle(g,0,0,262,'#101d36a8');
+  text(g, data.login.slice(0,2).toUpperCase(),0,-15,231,gold,'Instrument, serif',424);
+  text(g, '2 0 2 6',0,130,37);
+}
+
+function revealCake(g, data, time, t, cake) {
+  const stamp = ease((time - 1.65) * 1.25);
+  const r = 297 + 98 * stamp;
+  if (stamp < 1) moon(g,r);
+  if (time < 2.5) {
+    for (let i = 0; i < 48; i++) {
+      const p = clamp((time - i * .014) / 1.1);
+      const a = i * 2.4 + p * 1.2;
+      block(g,...point(724 - 451 * p, a), 23 * (1 - p) + .1, i % 2 ? ice : gold);
+    }
+  }
+  for (let i = 0; i < 64; i++) {
+    const a = i * 2.4 + time * (.09 + (i % 4) * .02);
+    const distance = 439 + Math.sin(a * 4) * 26 + 220 * (1 - ease(time - i * .008));
+    star(g,...point(distance,a),i % 5 ? 6 : 16, i % 3 ? gold : white);
+  }
+  g.save();
+  g.globalAlpha = stamp;
+  g.shadowColor = '#ffb13d88';
+  g.shadowBlur = 37;
+  g.drawImage(cake,-r,-r,r*2,r*2);
+  g.restore();
+  if (time > .9 && time < 2.55) {
+    // The die descends and lifts from the new relief.
+    const approach = ease((time - .9) / .75);
+    const leave = clamp((time - 1.7) / .85) ** 2;
+    g.save();
+    g.translate(0, -955 * (1 - approach + leave));
+    circle(g,0,21,404,'#633214');
+    circle(g,0,0,404,'#a76530',gold,6);
+    circle(g,0,0,355,'#512711',gold,3);
+    for (let i = 0; i < 32; i++) {
+      const a = tau * i / 32;
+      line(g,point(362,a),point(393,a),gold,4);
+    }
+    text(g,'Mooncake',0,-46,140,gold,'Instrument, serif');
+    text(g,'2 0 2 6',0,87,52,gold);
+    g.restore();
+  }
+  if (stamp > 0 && stamp < 1) glow(g,0,0,630,'#fff5cf' + Math.round(Math.sin(stamp * Math.PI)*241).toString(16).padStart(2,'0'));
+}
+
+const scenes = { landing, blocks, dna, orbit, network, review, journey, identity, cake: revealCake };
+
+export function animate(canvas, scene, data, t, cake) {
+  const g = canvas.getContext('2d');
+  const start = performance.now();
+  let frame;
+  function paint(now) {
+    g.clearRect(0,0,1080,1080);
+    g.save();
+    g.translate(540,540);
+    const time = reduce.matches ? 4 : (now - start) / 1000;
+    scenes[scene](g,data,time,t,cake);
+    g.restore();
+    if (!reduce.matches) frame = requestAnimationFrame(paint);
+  }
+  paint(start);
+  return () => cancelAnimationFrame(frame);
+}
+
+// The sky and orbiting points stay independent of chapter navigation.
+export function sky(canvas) {
+  const g = canvas.getContext('2d');
+  const particles = Array.from({length: 175}, () => ({
+    x: Math.random(), y: Math.random(), size: .3 + Math.random() ** 4 * 1.55,
+  }));
+  let frame;
+  let cover;
+  function paint(now) {
+    const w = canvas.width, h = canvas.height;
+    g.clearRect(0,0,w,h);
+    const time = now / 1000;
+    particles.forEach(({x,y,size},i) => {
+      g.globalAlpha = .5 + .47 * Math.sin(time * (size + .4) + i);
+      if (i % 23 === 0) star(g,x*w,y*h,5);
+      else circle(g,x*w,y*h,size,i % 4 ? white : gold);
+    });
+    g.globalAlpha = 1;
+    if (!document.body.classList.contains('playing')) {
+      g.save();
+      g.translate(cover.left,cover.top);
+      g.scale(cover.width / 1672,cover.height / 941);
+      // Orbit follows the illuminated near edge of the painted lunar rings.
+      for (let i = 0; i < 3; i++) {
+        const phase = (time / 14 + i / 3) % 1;
+        g.globalAlpha = Math.sin(phase * Math.PI);
+        for (let j = 0; j < 25; j++) {
+          const a = Math.PI * (.96 - (phase - j * .0025) * .94);
+          const x = 1125 + 500 * Math.cos(a);
+          const y = 462 - 123 * Math.cos(a) + 73 * Math.sin(a);
+          if (!j) star(g,x,y,12);
+          else circle(g,x,y,2 - j * .065,gold);
+        }
+      }
+      g.restore();
+    }
+    if (!reduce.matches) frame = requestAnimationFrame(paint);
+  }
+  function resize() {
+    cancelAnimationFrame(frame);
+    canvas.width = canvas.clientWidth;
+    canvas.height = canvas.clientHeight;
+    cover = document.getElementById('cover').getBoundingClientRect();
+    paint(performance.now());
+  }
+  window.addEventListener('resize', resize);
+  document.getElementById('cover').addEventListener('transitionend', resize);
+  reduce.addEventListener('change', resize);
+  resize();
+}
+
+export function drawPoster(canvas, data, cake, format, t) {
+  const sizes = { '9:16': [1080,1920], '1:1': [1080,1080], '16:9': [1920,1080] };
+  const [w,h] = sizes[format];
+  canvas.width = w;
+  canvas.height = h;
+  const g = canvas.getContext('2d');
+  const wide = w > h, tall = h > w;
+  const x = wide ? 1300 : w / 2;
+  const serif = 'Instrument, serif';
+  const top = tall ? 145 : wide ? 155 : 90;
+  const r = tall ? 386 : wide ? 405 : 201;
+  const cakeX = wide ? 504 : x;
+  const cakeY = tall ? 812 : wide ? 524 : 453;
+  g.fillStyle = '#071327';
+  g.fillRect(0,0,w,h);
+  g.globalAlpha = .23;
+  const scale = Math.max(w / backdrop.width,h / backdrop.height);
+  g.drawImage(backdrop,(w - backdrop.width * scale)/2,0,backdrop.width*scale,backdrop.height*scale);
+  g.globalAlpha = 1;
+  for (let i = 0; i < 200; i++) {
+    const sx = (i * 997) % w, sy = (i * i * 79) % h;
+    circle(g,sx,sy,1 + i % 2,'#f9e2b668');
+  }
+  g.strokeStyle = '#f7d39288';
+  g.lineWidth = 2;
+  g.strokeRect(32,32,w-64,h-64);
+  text(g,'✦    2 0 2 6    ✦',x,top,wide || tall ? 35 : 26,gold);
+  text(g,'Mooncake Wrapped',x,top + (tall ? 119 : wide ? 107 : 74), tall ? 114 : wide ? 111 : 83,white,serif);
+  glow(g,cakeX,cakeY,r*1.36,'#eda24680');
+  circle(g,cakeX,cakeY,r*1.09,null,'#f8d89599',2);
+  for (let i = 0; i < 12; i++) {
+    const [dx,dy] = point(r*1.09,i*tau/12);
+    star(g,cakeX+dx,cakeY+dy, i % 3 ? 8 : 18);
+  }
+  g.drawImage(cake,cakeX-r,cakeY-r,r*2,r*2);
+  const mid = tall ? 1346 : wide ? 420 : 737;
+  text(g,data.community ? t('Mooncake community','Mooncake 社区') : '@'+data.login,x,mid,tall || wide ? 46 : 33,white,undefined,840);
+  text(g,t(...data.titles[0]),x,mid+(tall ? 114 : wide ? 94 : 68),t('en','zh') === 'zh' ? (tall ? 78 : 52) : (tall ? 114 : wide ? 103 : 79),gold,serif,870);
+  const stats = [
+    [data.merged,t('PRs merged','合入 PR')],
+    [data.reviewed,t('PRs reviewed','评审 PR')],
+    [data.active,t('active months','活跃月份')],
+  ];
+  if (data.community) stats[2] = [data.contributors,t('contributors','贡献者')];
+  else if (data.reviewer) stats[0] = [data.mentees,t('newcomers helped','帮助新人')];
+  else if (data.first) stats[1] = [data.partners,t('collaborators','合作伙伴')];
+  const baseline = tall ? 1620 : wide ? 686 : 903;
+  const gap = w === h ? 245 : 285;
+  stats.forEach(([number,label],i) => {
+    const cx = x + (i-1) * gap;
+    text(g,number,cx,baseline,tall || wide ? 88 : 63,white,serif);
+    text(g,label,cx,baseline+(tall || wide ? 70 : 50),tall || wide ? 31 : 26);
+  });
+  const bottom = h - (tall ? 117 : wide ? 125 : 77);
+  const ranking = data.percentile ? t('Top ' + data.percentile + '% by merged PRs', '合入 PR 数前 ' + data.percentile + '%') + '    /    ' : '';
+  text(g,'KVCache.AI    /    ' + ranking + t('Sample data','示例数据'),x,bottom,tall || wide ? 30 : 23,'#cfd7e9',undefined,685);
+  const qrSize = tall ? 132 : wide ? 144 : 102;
+  g.drawImage(qr,w-qrSize-56,h-qrSize-56,qrSize,qrSize);
+}

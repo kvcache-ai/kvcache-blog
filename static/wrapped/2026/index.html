@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#060f21">
+  <meta name="robots" content="noindex">
+  <link rel="icon" type="image/webp" href="./media/pastry.webp">
+  <title>Mooncake Wrapped 2026 · KVCache.AI</title>
+  <meta name="description" content="Explore a sample year in the Mooncake open-source community and bake a mooncake from your contributions.">
+  <link rel="preload" as="image" href="./media/moon.webp">
+  <link rel="preload" as="font" type="font/woff2" crossorigin href="./media/serif.woff2">
+  <link rel="stylesheet" href="./wrapped.css">
+  <script type="module" src="./wrapped.js"></script>
+</head>
+<body>
+  <div class="universe" aria-hidden="true">
+    <div id="cover"></div>
+    <canvas id="stars"></canvas>
+  </div>
+  <header>
+    <a class="brand" href="/" aria-label="KVCache.AI">
+      <svg viewBox="0 0 46 42" fill="currentColor" aria-hidden="true">
+        <path d="M32 6A17 17 0 1 0 39 26 15 15 0 0 1 32 6Z"/>
+        <ellipse cx="22" cy="22" rx="23" ry="5" transform="rotate(-30 22 22)" fill="none" stroke="currentColor" stroke-width="1.45"/>
+        <path d="m36 1 1.5 5L42 8l-4.5 1.4L36 14l-1.5-4.6L30 8l4.5-2z"/>
+      </svg>
+      KVCache.AI
+    </a>
+    <div class="settings">
+      <button id="home" hidden><span aria-hidden="true">←</span> <span data-en="Start over" data-zh="返回首页"></span></button>
+      <button id="sound" aria-pressed="false">
+        <span class="waves" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
+        <span id="sound-text"></span>
+      </button>
+      <span class="divider"></span>
+      <button id="language"><span lang="en">EN</span><span class="slash">/</span><span lang="zh">中文</span></button>
+    </div>
+  </header>
+  <main>
+    <section id="landing" aria-labelledby="title">
+      <div class="year"><i></i>2026<i></i></div>
+      <h1 id="title">Mooncake <em>Wrapped<span class="sparkles" aria-hidden="true"><b></b><b></b><b></b></span></em></h1>
+      <p class="intro" data-en="Your year in the Mooncake community." data-zh="回顾你和 Mooncake 社区一起走过的这一年。"></p>
+      <form id="lookup" autocomplete="off">
+        <div class="search">
+          <svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path d="M12 .7A11.6 11.6 0 0 0 8.33 23.3c.58.11.79-.25.79-.56v-2.16c-3.23.7-3.91-1.37-3.91-1.37-.53-1.35-1.29-1.71-1.29-1.71-1.05-.73.08-.71.08-.71 1.17.08 1.78 1.2 1.78 1.2 1.03 1.77 2.71 1.26 3.37.96.1-.75.41-1.26.74-1.55-2.58-.29-5.29-1.29-5.29-5.74 0-1.27.45-2.31 1.2-3.12-.12-.3-.52-1.48.11-3.08 0 0 .98-.31 3.2 1.19a11.2 11.2 0 0 1 5.82 0c2.22-1.5 3.19-1.19 3.19-1.19.64 1.6.24 2.78.12 3.08a4.5 4.5 0 0 1 1.19 3.12c0 4.46-2.71 5.44-5.3 5.73.42.36.79 1.07.79 2.16v3.19c0 .31.21.68.8.56A11.6 11.6 0 0 0 12 .7Z"/></svg>
+          <input id="handle" autocapitalize="none" spellcheck="false" maxlength="40" placeholder="GitHub username" aria-label="GitHub username" role="combobox" aria-expanded="false" aria-controls="choices" aria-autocomplete="list">
+          <button class="primary" type="submit"><span data-en="Unwrap" data-zh="开启回顾"></span><span class="arrow" aria-hidden="true">→</span></button>
+        </div>
+        <div id="choices" role="listbox" hidden></div>
+        <div id="error" role="alert"></div>
+      </form>
+      <button id="demo" class="text-link">
+        <span class="play-icon" aria-hidden="true"></span>
+        <span data-en="Watch a sample recap" data-zh="观看个人示例"></span>
+      </button>
+    </section>
+    <section id="recap" hidden>
+      <div id="progress"></div>
+      <div id="story">
+        <div id="copy" aria-live="polite"></div>
+        <div id="art">
+          <canvas id="scene" width="1080" height="1080" aria-hidden="true"></canvas>
+          <canvas id="poster" hidden></canvas>
+        </div>
+      </div>
+      <nav id="controls">
+        <button class="circle" id="prev" aria-label="Previous">←</button>
+        <button class="circle" id="toggle"><span class="play-icon"></span></button>
+        <span id="position"></span>
+        <span class="sample-note" data-en="Sample data" data-zh="示例数据"></span>
+        <button class="primary" id="next"></button>
+      </nav>
+    </section>
+  </main>
+  <footer>
+    <button id="community" class="text-link">
+      <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true">
+        <circle cx="9" cy="8" r="3.5"/><path d="M2 20v-1a6 5 0 0 1 6-5h2a6 5 0 0 1 6 5v1M16 5a3.5 3.5 0 0 1 0 6.5M18 14.5a5 5 0 0 1 4 5"/>
+      </svg>
+      <span data-en="Community recap" data-zh="社区年度回顾"></span> <span aria-hidden="true">↗</span>
+    </button>
+    <button id="about" class="text-link"><span class="info" aria-hidden="true">i</span><span data-en="Sample data" data-zh="示例数据说明"></span></button>
+  </footer>
+  <dialog id="notes">
+    <form method="dialog"><button class="circle" aria-label="Close">×</button></form>
+    <h2 data-en="About this preview" data-zh="关于本次预览"></h2>
+    <p data-en="Every contribution, profile, and community total in this preview is fictional. Your username picks a repeatable example in this browser. No GitHub account or sign-in is needed." data-zh="本次预览的个人贡献、协作关系和社区统计均为虚构示例。用户名只在浏览器中用于生成固定样例，无需登录 GitHub。"></p>
+    <p data-en="Try a different perspective" data-zh="选择一种贡献经历"></p>
+    <div id="profiles"></div>
+  </dialog>
+  <div id="arrival" hidden role="status"><i></i><span></span></div>
+  <noscript>Please enable JavaScript to play Mooncake Wrapped.</noscript>
+</body>
+</html>

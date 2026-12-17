@@ -1,0 +1,372 @@
+import { sample, chapters, profiles } from './sample.js';
+import { ready, sky, animate, bake, drawPoster } from './art.js';
+
+const byId = id => document.getElementById(id);
+const handle = byId('handle');
+const choices = byId('choices');
+const motion = matchMedia('(prefers-reduced-motion: reduce)');
+const url = new URL(location.href);
+const defaultLanguage = location.pathname.startsWith('/zh/') ? 'zh' : 'en';
+const requestedLanguage = url.searchParams.get('lang');
+let language = ['zh', 'en'].includes(requestedLanguage) ? requestedLanguage : defaultLanguage;
+const t = (en, zh) => language === 'zh' ? zh : en;
+
+let data;
+let cake;
+let slides = [];
+let index = 0;
+let format = '9:16';
+let auto = false;
+let timer;
+let stopAnimation;
+let audio;
+let loading = false;
+let selected = -1;
+
+function element(tag, value, className) {
+  const node = document.createElement(tag);
+  if (value !== undefined) node.textContent = value;
+  if (className) node.className = className;
+  return node;
+}
+
+function button(label, action, style = 'chip') {
+  const node = element('button', label, style);
+  node.type = 'button';
+  node.addEventListener('click', action);
+  return node;
+}
+
+function translate() {
+  document.documentElement.lang = language;
+  for (const node of document.querySelectorAll('[data-en]')) node.textContent = node.dataset[language];
+  byId('language').ariaLabel = t('切换到中文', 'Switch to English');
+  byId('home').ariaLabel = t('Start over', '返回首页');
+  byId('prev').ariaLabel = t('Previous chapter', '上一章');
+  byId('progress').ariaLabel = t('Chapters', '章节');
+  handle.placeholder = t('GitHub username', 'GitHub 用户名');
+  handle.ariaLabel = handle.placeholder;
+  byId('profiles').replaceChildren(...profiles.map(profileButton));
+  soundLabel();
+  if (data) {
+    slides = chapters(data, t);
+    show(index);
+  }
+}
+
+function updateUrl() {
+  url.searchParams.delete('u');
+  url.searchParams.delete('community');
+  if (data?.community) url.searchParams.set('community', '1');
+  else if (data) url.searchParams.set('u', data.login);
+  if (language !== defaultLanguage) url.searchParams.set('lang', language);
+  else url.searchParams.delete('lang');
+  history.replaceState(null, '', url);
+}
+
+function soundLabel() {
+  const on = audio?.state === 'running';
+  const label = on ? t('Sound on','声音已开') : t('Sound off','声音已关');
+  byId('sound').setAttribute('aria-pressed', String(on));
+  byId('sound').ariaLabel = label;
+  byId('sound-text').textContent = label;
+}
+
+function chime() {
+  if (audio?.state !== 'running') return;
+  const pitch = [220, 247, 293.66, 329.63, 392][index % 5];
+  [1, 1.5, 2].forEach((ratio, i) => {
+    const note = audio.createOscillator();
+    const volume = audio.createGain();
+    const at = audio.currentTime + i * .19;
+    note.frequency.value = pitch * ratio;
+    volume.gain.setValueAtTime(0, at);
+    volume.gain.linearRampToValueAtTime(.048, at + .06);
+    volume.gain.exponentialRampToValueAtTime(.0001, at + 2.4);
+    note.connect(volume).connect(audio.destination);
+    note.start(at);
+    note.stop(at + 2.5);
+  });
+}
+
+byId('sound').addEventListener('click', async () => {
+  if (audio?.state === 'running') await audio.suspend();
+  else {
+    audio ??= new AudioContext();
+    await audio.resume();
+    chime();
+  }
+  soundLabel();
+});
+
+function profileButton([login, en, zh]) {
+  const node = button('@' + login, () => {
+    byId('notes').close();
+    start(login);
+  });
+  node.append(element('small', t(en, zh)));
+  return node;
+}
+
+function hideChoices() {
+  choices.hidden = true;
+  handle.setAttribute('aria-expanded','false');
+  handle.removeAttribute('aria-activedescendant');
+  selected = -1;
+}
+
+function suggest() {
+  hideChoices();
+  byId('error').textContent = '';
+  const query = handle.value.trim().replace(/^@/,'').toLowerCase();
+  const matches = profiles.filter(([login]) => login.includes(query));
+  if (!matches.length) return;
+  choices.replaceChildren(...matches.map((profile,i) => {
+    const node = profileButton(profile);
+    node.setAttribute('role','option');
+    node.id = 'option-' + i;
+    node.tabIndex = -1;
+    return node;
+  }));
+  choices.classList.toggle('above', innerHeight - handle.getBoundingClientRect().bottom < 190);
+  choices.hidden = false;
+  handle.setAttribute('aria-expanded','true');
+}
+
+handle.addEventListener('focus', suggest);
+handle.addEventListener('input', suggest);
+handle.addEventListener('blur', hideChoices);
+choices.addEventListener('mousedown', event => event.preventDefault());
+handle.addEventListener('keydown', event => {
+  if (event.key === 'Escape') hideChoices();
+  if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+    event.preventDefault();
+    if (choices.hidden) suggest();
+    if (choices.hidden) return;
+    const options = [...choices.children];
+    const next = event.key === 'ArrowDown' ? selected + 1 : selected < 0 ? -1 : selected - 1;
+    selected = (next + options.length) % options.length;
+    options.forEach((node,i) => node.setAttribute('aria-selected', String(i === selected)));
+    handle.setAttribute('aria-activedescendant', options[selected].id);
+  }
+  if (event.key === 'Enter' && selected >= 0) {
+    event.preventDefault();
+    choices.children[selected].click();
+  }
+});
+
+function validName(value) {
+  return /^[a-z0-9](?:[a-z0-9]|-(?=[a-z0-9])){0,38}$/i.test(value);
+}
+
+byId('lookup').addEventListener('submit', event => {
+  event.preventDefault();
+  const login = handle.value.trim().replace(/^@/, '');
+  hideChoices();
+  if (!login) return start('luna-dev');
+  if (!validName(login)) {
+    byId('error').textContent = t('Use a GitHub username, such as luna-dev.', '请输入有效的 GitHub 用户名，例如 luna-dev。');
+    return;
+  }
+  start(login);
+});
+
+async function start(login, community = false) {
+  if (loading) return;
+  loading = true;
+  hideChoices();
+  const arrival = byId('arrival');
+  arrival.hidden = false;
+  byId('landing').inert = true;
+  arrival.lastElementChild.textContent = t('Connecting to Mooncake Store…','正在连接 Mooncake Store…');
+  const step = () => new Promise(resolve => setTimeout(resolve, motion.matches ? 0 : 580));
+  try {
+    await Promise.all([ready, step(), document.fonts.load('100px Instrument'), document.fonts.load('16px "DM Sans"')]);
+    arrival.lastElementChild.textContent = t('Cache hit! Restoring 2026…','缓存命中！正在恢复 2026…');
+    await step();
+    data = sample(login.toLowerCase(), community);
+    cake = bake(data);
+    slides = chapters(data,t);
+    auto = !motion.matches;
+    byId('landing').hidden = true;
+    document.querySelector('footer').hidden = true;
+    byId('recap').hidden = false;
+    byId('home').hidden = false;
+    document.body.classList.add('playing');
+    updateUrl();
+    show(0);
+    byId('next').focus({preventScroll:true});
+  } catch (error) {
+    console.error(error);
+    home();
+    byId('error').textContent = t('Could not load the artwork. Refresh to try again.', '图片加载失败，请刷新后重试。');
+  } finally {
+    loading = false;
+    byId('landing').inert = false;
+    arrival.hidden = true;
+  }
+}
+
+function home() {
+  clearTimeout(timer);
+  stopAnimation?.();
+  data = null;
+  cake = null;
+  slides = [];
+  index = 0;
+  byId('recap').hidden = true;
+  byId('home').hidden = true;
+  byId('landing').hidden = false;
+  document.querySelector('footer').hidden = false;
+  document.body.classList.remove('playing');
+  updateUrl();
+  window.scrollTo(0,0);
+}
+
+function save(canvas, name, trigger) {
+  const downloadName = 'mooncake-2026-' + data.login + '-' + name + '.png';
+  canvas.toBlob(blob => {
+    if (!blob) {
+      trigger.textContent = t('Try again', '重试');
+      return;
+    }
+    const link = element('a');
+    link.download = downloadName;
+    link.href = URL.createObjectURL(blob);
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(link.href), 30000);
+  }, 'image/png');
+}
+
+function posterControls(copy) {
+  const formats = element('div', undefined, 'actions');
+  const poster = byId('poster');
+  function choose(shape) {
+    format = shape;
+    for (const node of formats.children) node.setAttribute('aria-pressed',String(node.textContent === shape));
+    drawPoster(poster,data,cake,format,t);
+  }
+  for (const shape of ['9:16','1:1','16:9']) formats.append(button(shape, () => choose(shape)));
+  choose(format);
+  const actions = element('div', undefined, 'actions');
+  actions.append(
+    button(t('Save poster ↓','下载海报 ↓'), event => save(poster,format.replace(':','x'),event.currentTarget), 'primary'),
+    button(t('Mooncake PNG ↓','透明月饼 ↓'), event => save(cake,'cake',event.currentTarget)),
+    button(t('Copy link','复制链接'), async event => {
+      const trigger = event.currentTarget;
+      try {
+        await navigator.clipboard.writeText(location.href);
+        trigger.textContent = t('Copied!','已复制');
+      } catch {
+        window.prompt(t('Copy this recap link', '复制此回顾链接'), location.href);
+      }
+    })
+  );
+  copy.append(formats, actions);
+}
+
+function writeSlide(slide) {
+  const copy = byId('copy');
+  const heading = element('h2');
+  const [before, highlight, after] = slide.headline.split('*');
+  heading.append(before, element('em',highlight), after || '');
+  copy.replaceChildren(
+    element('div',slide.label,'eyebrow'),
+    heading,
+    element('p',slide.description)
+  );
+  if (slide.metrics.length) {
+    const stats = element('div',undefined,'metrics');
+    for (const [number, label] of slide.metrics) {
+      const item = element('span');
+      item.append(element('b',number), label);
+      stats.append(item);
+    }
+    copy.append(stats);
+  }
+  if (slide.detail) copy.append(element('p',slide.detail,'detail'));
+  if (slide.scene === 'poster') posterControls(copy);
+}
+
+function schedule() {
+  clearTimeout(timer);
+  const toggle = byId('toggle');
+  toggle.ariaLabel = auto ? t('Pause slideshow','暂停播放') : t('Play slideshow','自动播放');
+  toggle.replaceChildren(element('span',undefined,auto ? 'pause' : 'play-icon'));
+  if (auto && !document.hidden) timer = setTimeout(() => show(index + 1), 8000);
+}
+
+function show(target) {
+  if (!slides[target]) return;
+  index = target;
+  stopAnimation?.();
+  const slide = slides[index];
+  const final = slide.scene === 'poster';
+  if (final) auto = false;
+  byId('toggle').hidden = final;
+  byId('prev').disabled = !index;
+  byId('position').textContent = (index+1) + ' / ' + slides.length;
+  const next = final ? t('Replay','重新播放') : slide.scene === 'cake' ? t('My poster','生成海报') :
+    slides[index+1].scene === 'cake' ? t('Bake mooncake','烘焙月饼') : t('Next','下一章');
+  byId('next').replaceChildren(next, element('span', final ? '↻' : '→','arrow'));
+  byId('progress').replaceChildren(...slides.map(({label},i) => {
+    const step = button('', () => show(i), i < index ? 'past' : '');
+    step.ariaLabel = step.title = label;
+    if (i === index) step.setAttribute('aria-current','step');
+    return step;
+  }));
+  byId('scene').hidden = final;
+  byId('poster').hidden = !final;
+  byId('poster').ariaLabel = t('Your Mooncake Wrapped poster','你的 Mooncake 年度海报');
+  writeSlide(slide);
+  if (!final) stopAnimation = animate(byId('scene'),slide.scene,data,t,cake);
+  schedule();
+  chime();
+  window.scrollTo(0,0);
+}
+
+byId('demo').onclick = () => start('luna-dev');
+byId('community').onclick = () => start('mooncake',true);
+byId('about').onclick = () => byId('notes').showModal();
+byId('language').onclick = () => {
+  language = t('zh','en');
+  translate();
+  updateUrl();
+};
+byId('home').onclick = home;
+byId('prev').onclick = () => show(index - 1);
+byId('next').onclick = () => {
+  if (index === slides.length - 1) {
+    auto = !motion.matches;
+    show(0);
+  } else show(index + 1);
+};
+byId('toggle').onclick = () => {
+  auto = !auto;
+  schedule();
+};
+document.addEventListener('visibilitychange', () => {
+  if (data) schedule();
+});
+document.addEventListener('keydown', event => {
+  if (!data || event.altKey || event.ctrlKey || event.metaKey) return;
+  if (event.key === 'ArrowRight') show(index + 1);
+  if (event.key === 'ArrowLeft') show(index - 1);
+  if (event.key === 'Escape') home();
+});
+let touch;
+byId('story').addEventListener('touchstart', event => {
+  touch = event.touches.length === 1 ? event.touches[0] : null;
+}, { passive:true });
+byId('story').addEventListener('touchend', event => {
+  if (!touch) return;
+  const dx = event.changedTouches[0].clientX - touch.clientX;
+  const dy = event.changedTouches[0].clientY - touch.clientY;
+  if (Math.abs(dx) > Math.max(55,Math.abs(dy)*1.4)) show(index + (dx < 0 ? 1 : -1));
+  touch = null;
+});
+
+translate();
+sky(byId('stars'));
+if (url.searchParams.get('community') === '1') start('mooncake',true);
+else if (validName(url.searchParams.get('u') || '')) start(url.searchParams.get('u'));
