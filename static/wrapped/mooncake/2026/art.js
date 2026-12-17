@@ -88,7 +88,6 @@ function ease(n) {
 }
 
 // Generate a transparent, high-resolution keepsake once per profile.
-// The inner rosette records the twelve months, starting at twelve o'clock.
 export function bake(data) {
   const cake = document.createElement('canvas');
   cake.width = cake.height = 1200;
@@ -96,24 +95,22 @@ export function bake(data) {
   g.drawImage(pastry, 0, 0, 1200, 1200);
   g.translate(600, 600);
   g.lineCap = 'round';
-  const max = Math.max(...data.months);
   const initials = data.community ? 'MC' : data.login.slice(0, 2).toUpperCase();
   function emboss(color, offset) {
     g.save();
     g.translate(offset, offset);
-    g.lineWidth = 9;
     g.strokeStyle = color;
     circle(g, 0, 0, 285, null, color, 6);
     circle(g, 0, 0, 118, null, color, 10);
     for (let i = 0; i < 12; i++) {
-      const length = 177 + 73 * Math.sqrt(data.months[i] / max);
+      g.lineWidth = 8;
       g.beginPath();
       g.moveTo(0, -137);
-      g.bezierCurveTo(-30, -151, -47, -length + 35, 0, -length);
-      g.bezierCurveTo(47, -length + 35, 30, -151, 0, -137);
+      g.bezierCurveTo(-30, -151, -47, -205, 0, -240);
+      g.bezierCurveTo(47, -205, 30, -151, 0, -137);
       g.stroke();
-      if (data.months[i]) line(g, [0,-157], [0,-length + 26], color, 6);
-      circle(g, 0, -266, data.months[i] ? 7 : 3, color);
+      line(g, [0, -157], [0, -214], color, 6);
+      circle(g, 0, -266, 7, color);
       g.rotate(tau / 12);
     }
     const beads = 24 + data.reviewed % 29;
