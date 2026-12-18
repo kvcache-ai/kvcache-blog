@@ -575,18 +575,17 @@ function drawProfile(g, data, avatar, x, y, size, rowWidth, flavor) {
 }
 
 export function drawPoster(canvas, data, cake, format, avatar, t) {
-  const sizes = { '9:16': [1080,1920], '1:1': [1080,1080], '16:9': [1920,1080] };
-  const [w,h] = sizes[format];
+  const wide = format === '16:9';
+  const [w,h] = wide ? [1920,1080] : [1080,1920];
   canvas.width = w;
   canvas.height = h;
   const g = canvas.getContext('2d');
-  const wide = w > h, tall = h > w;
   const x = wide ? 1300 : w / 2;
   const serif = 'Instrument, serif';
-  const top = tall ? 145 : wide ? 155 : 90;
-  const r = tall ? 370 : wide ? 405 : 185;
+  const top = wide ? 155 : 145;
+  const r = wide ? 405 : 370;
   const cakeX = wide ? 504 : x;
-  const cakeY = tall ? 775 : wide ? 524 : 435;
+  const cakeY = wide ? 524 : 775;
   g.fillStyle = '#071327';
   g.fillRect(0,0,w,h);
   g.globalAlpha = .23;
@@ -600,8 +599,8 @@ export function drawPoster(canvas, data, cake, format, avatar, t) {
   g.strokeStyle = '#f7d39288';
   g.lineWidth = 2;
   g.strokeRect(32,32,w-64,h-64);
-  text(g,'✦    2 0 2 6    ✦',x,top,wide || tall ? 35 : 26,gold);
-  text(g,'Mooncake Wrapped',x,top + (tall ? 119 : wide ? 107 : 74), tall ? 114 : wide ? 111 : 83,white,serif);
+  text(g,'✦    2 0 2 6    ✦',x,top,35,gold);
+  text(g,'Mooncake Wrapped',x,top + (wide ? 107 : 119),wide ? 111 : 114,white,serif);
   glow(g,cakeX,cakeY,r*1.36,'#eda24680');
   circle(g,cakeX,cakeY,r*1.09,null,'#f8d89599',2);
   for (let i = 0; i < 12; i++) {
@@ -609,15 +608,15 @@ export function drawPoster(canvas, data, cake, format, avatar, t) {
     star(g,cakeX+dx,cakeY+dy, i % 3 ? 8 : 18);
   }
   g.drawImage(cake,cakeX-r,cakeY-r,r*2,r*2);
-  const mid = tall ? 1308 : wide ? 407 : 721;
+  const mid = wide ? 407 : 1308;
   const flavor = t(...data.flavor);
   if (data.community) {
-    text(g, t('Mooncake community', 'Mooncake 社区') + '  ✦  ' + flavor, x, mid, tall || wide ? 43 : 33);
+    text(g, t('Mooncake community', 'Mooncake 社区') + '  ✦  ' + flavor, x, mid, 43);
   } else {
-    drawProfile(g, data, avatar, x, mid, tall ? 122 : wide ? 100 : 82, wide ? 700 : 900, flavor);
+    drawProfile(g, data, avatar, x, mid, wide ? 100 : 122, wide ? 700 : 900, flavor);
   }
-  const titleSize = t(tall ? 114 : wide ? 103 : 74, tall ? 82 : wide ? 75 : 52);
-  text(g, t(...data.titles[0]), x, tall ? 1465 : wide ? 550 : 821, titleSize, gold, serif, 870);
+  const titleSize = t(wide ? 103 : 114, wide ? 75 : 82);
+  text(g, t(...data.titles[0]), x, wide ? 550 : 1465, titleSize, gold, serif, 870);
   const stats = [
     [data.merged, t('PRs merged', '合入 PR')],
     [data.reviewed, t('PRs reviewed', '评审 PR')],
@@ -626,16 +625,16 @@ export function drawPoster(canvas, data, cake, format, avatar, t) {
   if (data.community) stats[2] = [data.contributors, t('contributors', '贡献者')];
   else if (data.reviewer) stats[0] = [data.mentees, t('newcomers helped', '帮助新人')];
   else if (data.first) stats[1] = [data.partners, t('collaborators', '合作伙伴')];
-  const baseline = tall ? 1620 : wide ? 708 : 914;
-  const gap = w === h ? 245 : 285;
+  const baseline = wide ? 708 : 1620;
+  const gap = 285;
   stats.forEach(([number,label],i) => {
     const cx = x + (i-1) * gap;
-    text(g,number,cx,baseline,tall || wide ? 88 : 63,white,serif);
-    text(g,label,cx,baseline+(tall || wide ? 70 : 50),tall || wide ? 31 : 26);
+    text(g,number,cx,baseline,88,white,serif);
+    text(g,label,cx,baseline+70,31);
   });
-  const bottom = h - (tall ? 117 : wide ? 125 : 77);
+  const bottom = h - (wide ? 125 : 117);
   const footer = ['KVCache.AI'];
   if (data.percentile) footer.push(t('Top ' + data.percentile + '% by merged PRs', '合入 PR 数前 ' + data.percentile + '%'));
   footer.push(t('Sample data', '示例数据'));
-  text(g, footer.join('    /    '), x, bottom, tall || wide ? 30 : 23, '#cfd7e9');
+  text(g, footer.join('    /    '), x, bottom, 30, '#cfd7e9');
 }

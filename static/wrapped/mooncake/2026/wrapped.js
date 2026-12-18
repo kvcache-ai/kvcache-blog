@@ -9,13 +9,14 @@ const motion = matchMedia('(prefers-reduced-motion: reduce)');
 const url = new URL(location.href);
 let language = url.searchParams.get('lang') === 'zh' ? 'zh' : 'en';
 const t = (en, zh) => language === 'zh' ? zh : en;
+const posterFormats = ['16:9', '9:16'];
 
 let data;
 let cake;
 let avatar;
 let slides = [];
 let index = 0;
-let format = '9:16';
+let format;
 let auto = false;
 let timer;
 let stopAnimation;
@@ -211,6 +212,7 @@ async function start(login, community = false) {
     const recap = sample(login.toLowerCase(), community);
     [avatar] = await Promise.all([loadAvatar(recap), step()]);
     data = recap;
+    format = posterFormats[0];
     cake = bake(data);
     slides = chapters(data, t);
     auto = !motion.matches;
@@ -275,7 +277,7 @@ function posterControls(copy) {
     for (const node of formats.children) node.setAttribute('aria-pressed',String(node.textContent === shape));
     drawPoster(poster, data, cake, format, avatar, t);
   }
-  for (const shape of ['9:16','1:1','16:9']) formats.append(button(shape, () => choose(shape)));
+  for (const shape of posterFormats) formats.append(button(shape, () => choose(shape)));
   choose(format);
   const actions = element('div', undefined, 'actions');
   actions.append(
