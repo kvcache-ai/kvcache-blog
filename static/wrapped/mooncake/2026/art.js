@@ -752,6 +752,14 @@ function drawAvatar(g, avatar, seed, x, y, size) {
 
 const githubMark = new Path2D(document.querySelector('#github-mark path').getAttribute('d'));
 
+function drawFlavor(g, lines, x, y, lineHeight, width) {
+  g.textAlign = 'center';
+  g.textBaseline = 'middle';
+  lines.forEach((label, i) => {
+    g.fillText(label, x, y + (i - (lines.length - 1) / 2) * lineHeight, width);
+  });
+}
+
 function drawProfile(g, data, avatar, x, y, size, rowWidth, flavor) {
   const login = '@' + data.login;
   const nameSize = Math.round(size * .45);
@@ -763,7 +771,7 @@ function drawProfile(g, data, avatar, x, y, size, rowWidth, flavor) {
   const iconWidth = handleSize * 1.3;
   g.save();
   g.font = flavorFont;
-  const flavorWidth = Math.min(g.measureText(flavor).width, rowWidth * .4);
+  const flavorWidth = Math.min(Math.max(...flavor.map(label => g.measureText(label).width)), rowWidth * .4);
   const divider = size * .72;
   const maxWidth = rowWidth - size - gap;
   const nameLimit = maxWidth - divider - flavorWidth;
@@ -776,9 +784,9 @@ function drawProfile(g, data, avatar, x, y, size, rowWidth, flavor) {
   const nameWidth = g.measureText(name).width;
   g.font = handleFont;
   const handleWidth = iconWidth + g.measureText(login).width;
-  // For long handles, keep the flavor next to the name and use the full second line.
-  const longHandle = handleWidth > nameLimit;
-  const column = longHandle ? nameWidth : Math.max(nameWidth, handleWidth);
+  // Only a single-line flavor leaves the whole second line free for a long handle.
+  const longHandle = flavor.length === 1 && handleWidth > nameLimit;
+  const column = longHandle ? nameWidth : Math.min(nameLimit, Math.max(nameWidth, handleWidth));
   const width = Math.min(maxWidth, Math.max(handleWidth, column + divider + flavorWidth));
   const left = x - (size + gap + width) / 2;
   drawAvatar(g, avatar, data.seed, left + size / 2, y, size);
@@ -791,11 +799,10 @@ function drawProfile(g, data, avatar, x, y, size, rowWidth, flavor) {
     }
   }
   star(g, markX, flavorY, size * .1);
-  g.textAlign = 'left';
-  g.textBaseline = 'middle';
   g.font = flavorFont;
   g.fillStyle = gold;
-  g.fillText(flavor, column + divider, flavorY, flavorWidth);
+  drawFlavor(g, flavor, column + divider + flavorWidth / 2, flavorY, size * .42, flavorWidth);
+  g.textAlign = 'left';
   g.font = nameFont;
   g.fillStyle = white;
   g.fillText(name, 0, -size * .21);
@@ -956,7 +963,7 @@ function drawPersonalPoster(g, data, cake, wide, avatar, t) {
   text(g, '✦    2 0 2 6    ✦', x, 83, 29, gold);
   text(g, t('Mooncake Wrapped', 'Mooncake 年度回顾'), x, 156, t(78, 65), white, serif, 600);
   drawPosterCake(g, cake, x, wide ? 492 : 426, wide ? 245 : 192);
-  drawProfile(g, data, avatar, x, wide ? 836 : 712, wide ? 84 : 86, wide ? 600 : 880, t(...data.flavor));
+  drawProfile(g, data, avatar, x, wide ? 836 : 712, wide ? 84 : 86, wide ? 600 : 880, t(...data.posterFlavor));
   text(g, t(...data.mainTitle), x, wide ? 944 : 821, t(79, 61), gold, serif, wide ? 608 : 910);
 
   // Keep the same reading order beside the mooncake or below it.
@@ -1008,8 +1015,15 @@ export function drawPoster(canvas, data, cake, format, avatar, t) {
   const headingSize = t(wide ? 111 : 114, wide ? 90 : 100);
   text(g,t('Mooncake Wrapped', 'Mooncake 年度回顾'),x,top + (wide ? 107 : 119),headingSize,white,serif);
   drawPosterCake(g, cake, cakeX, cakeY, r);
-  const flavor = t(...data.flavor);
-  text(g, t('Mooncake community', 'Mooncake 社区') + '  ✦  ' + flavor, x, wide ? 407 : 1308, 43);
+  const flavor = t(...data.posterFlavor);
+  const community = t('Mooncake community', 'Mooncake 社区') + '  ✦  ';
+  const flavorY = wide ? 407 : 1308;
+  const flavorSize = t(wide ? 37 : 43, 43);
+  g.font = flavorSize + 'px "DM Sans", sans-serif';
+  const communityWidth = g.measureText(community).width;
+  const flavorWidth = Math.max(...flavor.map(label => g.measureText(label).width));
+  text(g, community, x - flavorWidth / 2, flavorY, flavorSize);
+  drawFlavor(g, flavor, x + communityWidth / 2, flavorY, flavorSize * 1.2, flavorWidth);
   const titleSize = t(wide ? 103 : 114, wide ? 75 : 82);
   text(g, t(...data.mainTitle), x, wide ? 550 : 1465, titleSize, gold, serif, 870);
   const stats = [

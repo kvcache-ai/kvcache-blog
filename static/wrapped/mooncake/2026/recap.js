@@ -80,6 +80,7 @@ export function getRecap(login) {
   const active = data.months.filter(Boolean).length;
   const [topDirectory] = data.directories[0] || [];
   const recipe = byDirectory.get(topDirectory) || pineapple;
+  const [flavorEn, flavorZh] = recipe.flavor;
   const topic = { ...recipe, name: topDirectory && areaName(topDirectory) };
   const mainTitle = community ? ['One Mooncake', '共建一轮明月'] : topic.title;
   const awards = community ? [] : getAwards({ ...data, merged, active, topic });
@@ -98,6 +99,10 @@ export function getRecap(login) {
     seed: hashName(data.login),
     peak: data.months.indexOf(Math.max(...data.months)),
     flavor: recipe.flavor,
+    posterFlavor: [
+      [flavorEn.replace(/ mooncake$/i, ''), 'Mooncake'],
+      [flavorZh.endsWith('月饼') ? flavorZh : flavorZh + '月饼'],
+    ],
     noMerges: community && Boolean(login),
   };
 }
