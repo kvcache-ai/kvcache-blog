@@ -360,23 +360,125 @@ function ecosystem(g, data, time) {
   moon(g, 87);
 }
 
-function network(g, data, time) {
-  const names = data.peers;
-  names.forEach((name,i) => {
-    const a = tau * i / names.length - tau / 4 + .045 * Math.sin(time * .63 + i);
-    const [x,y] = point(355 * ease(time * 1.6 - i * .09), a);
+// Two curved paths carry light in opposite directions between collaborators.
+function exchange(g, from, to, bend, phase, color, featured) {
+  const [x, y] = from;
+  const dx = to[0] - x, dy = to[1] - y;
+  const at = p => {
+    const curve = 4 * bend * p * (1 - p);
+    return [x + p * dx - curve * dy, y + p * dy + curve * dx];
+  };
+  const control = [x + dx / 2 - 2 * bend * dy, y + dy / 2 + 2 * bend * dx];
+  g.beginPath();
+  g.moveTo(x, y);
+  g.quadraticCurveTo(...control, ...to);
+  g.strokeStyle = color + (featured ? '78' : '48');
+  g.lineWidth = featured ? 2.5 : 1.6;
+  g.stroke();
+
+  const p = phase % 1;
+  const head = at(p);
+  const tail = at(Math.max(0, p - .32));
+  const trail = g.createLinearGradient(...tail, ...head);
+  trail.addColorStop(0, color + '00');
+  trail.addColorStop(.8, color);
+  trail.addColorStop(1, white);
+  g.strokeStyle = trail;
+  g.lineWidth = featured ? 6 : 3.5;
+  g.beginPath();
+  for (let j = 12; j >= 0; j--) g.lineTo(...at(Math.max(0, p - j * .32 / 12)));
+  g.stroke();
+  glow(g, ...head, featured ? 50 : 32, color + '99');
+  star(g, ...head, featured ? 20 : 13, white);
+}
+
+function networkNode(g, [x, y], r, color, initials, time, pulse) {
+  g.save();
+  g.translate(x, y);
+  glow(g, 0, 0, r * 2.1, color + '55');
+  const opacity = g.globalAlpha;
+  g.globalAlpha = opacity * .65 * (1 - pulse);
+  circle(g, 0, 0, r * (1 + .72 * pulse), null, color, 3);
+  g.globalAlpha = opacity;
+  const surface = g.createRadialGradient(-r * .35, -r * .5, 0, 0, 0, r);
+  surface.addColorStop(0, '#314566');
+  surface.addColorStop(.72, '#0a1731');
+  surface.addColorStop(1, '#122443');
+  circle(g, 0, 0, r, surface, color, 3);
+  circle(g, 0, 0, r * .93, null, color + '50', 1.5);
+  g.beginPath();
+  g.arc(0, 0, r, time - 1.1, time);
+  g.lineWidth = 5;
+  g.strokeStyle = white;
+  g.stroke();
+  star(g, ...point(r, time), r * .2, color);
+  text(g, initials, 0, 0, r * 1.07, color, 'Instrument, serif', r * 1.52);
+  g.restore();
+}
+
+function networkOrbits(g, time) {
+  const turn = time * .16;
+  glow(g, 0, 0, 530, '#3c76d54d');
+  // Inclined orbits and drifting dust behind the names and transfer paths.
+  for (let i = 0; i < 3; i++) {
+    const rx = 585 - i * 28, ry = 255 + i * 80;
+    const angle = (i % 2 ? -turn : turn) + i * 2;
+    g.save();
+    g.rotate((i - 1) * .46 + .09 * Math.sin(turn + i));
+    g.beginPath();
+    g.ellipse(0, 0, rx, ry, 0, 0, tau);
+    g.strokeStyle = ice + '38';
+    g.lineWidth = 1.5;
+    g.stroke();
     const color = i ? ice : gold;
-    line(g,[0,0],[x,y],color + '8a',i ? 2 : 5);
-    const p = (time * .26 + i * .33) % 1;
-    star(g,x*p,y*p,i ? 13 : 23,color);
-    if (!i) star(g,x*(1-p),y*(1-p),15);
-    glow(g,x,y,130,color + '46');
-    circle(g,x,y,54,'#12223b',color,2);
-    text(g,name[0].toUpperCase(),x,y,60,color,'Instrument, serif');
-    text(g,'@' + name,x,y+92,34,white,undefined,286);
+    for (let j = 1; j <= 18; j++) {
+      const a = angle - (i % 2 ? -1 : 1) * j * .014;
+      circle(g, rx * Math.cos(a), ry * Math.sin(a), 4 - j * .2, color);
+    }
+    star(g, rx * Math.cos(angle), ry * Math.sin(angle), 17, color);
+    for (let j = 0; j < 72; j++) {
+      const a = j * 2.4 + angle * .38;
+      const drift = 27 * Math.sin(j * 43 + time * .54);
+      circle(g, (rx + drift) * Math.cos(a), (ry + drift) * Math.sin(a),
+        j % 5 ? 1.4 : 2.6, j % 5 ? '#acd7ff77' : '#fff4d8b0');
+    }
+    g.restore();
+  }
+}
+
+function network(g, data, time) {
+  const count = data.peers.length;
+  const pair = count === 1;
+  const center = pair ? [-328, 142] : [0, 0];
+  networkOrbits(g, time);
+  // Paint all paths behind the nodes so that light disappears into each sphere.
+  const nodes = data.peers.map((name, i) => {
+    const a = count <= 2 ? -.46 + i * Math.PI : tau * (i / count - .25);
+    const drift = Math.sin(time * .8 + i * 2);
+    const position = pair ? [328, -142 + 12 * drift] :
+      [(476 + 10 * drift) * Math.cos(a), (382 + 9 * drift) * Math.sin(a)];
+    const color = i ? [ice, '#8ff2e2', '#bcacff'][(i - 1) % 3] : gold;
+    const r = pair ? 104 : count === 2 ? 86 : i ? 60 : 73;
+    const phase = time * (i ? .34 : .43) + i * .37;
+    const bend = pair ? .31 : count === 2 ? .25 : .14;
+    g.globalAlpha = ease(time * 1.5 - i * .09);
+    exchange(g, center, position, bend, phase, color, !i);
+    exchange(g, position, center, bend, phase + .42, i ? ice : gold, !i);
+    return { name, position, color, r, phase };
   });
-  circle(g,0,0,103,'#12223b',gold,3);
-  text(g,data.login.slice(0,2).toUpperCase(),0,0,90,gold,'Instrument,serif');
+  g.globalAlpha = 1;
+  networkNode(g, center, 114, gold, data.login.slice(0, 2).toUpperCase(), time, (time * .43 + .56) % 1);
+  nodes.forEach(({ name, position, color, r, phase }, i) => {
+    g.globalAlpha = ease(time * 1.5 - i * .09);
+    networkNode(g, position, r, color, name[0].toUpperCase(), time * .78 + i, (phase + .15) % 1);
+    const [x, y] = position;
+    const labelY = y + (y < -50 ? -1 : 1) * (r + 42);
+    const width = Math.min(450, 2 * (648 - Math.abs(x)));
+    g.shadowColor = '#040d22';
+    g.shadowBlur = 9;
+    text(g, '@' + name, x, labelY, i ? 42 : 47, i ? white : gold, undefined, width);
+    g.shadowBlur = 0;
+  });
 }
 
 function review(g, data, time) {
@@ -533,13 +635,16 @@ const scenes = { landing, firstPR, blocks, dna, orbit, ecosystem, network, revie
 
 export function animate(canvas, scene, data, cake, t) {
   canvas.classList.toggle('community-dna', scene === 'dna' && data.community);
+  canvas.classList.toggle('network', scene === 'network');
+  const width = scene === 'network' ? 1320 : 1080;
+  if (canvas.width !== width) canvas.width = width;
   const g = canvas.getContext('2d');
   const start = performance.now();
   let frame;
   function paint(now) {
-    g.clearRect(0,0,1080,1080);
+    g.clearRect(0,0,width,1080);
     g.save();
-    g.translate(540,540);
+    g.translate(width / 2,540);
     const time = reduce.matches ? 4 : (now - start) / 1000;
     scenes[scene](g, data, time, t, cake);
     g.restore();
@@ -759,7 +864,7 @@ function drawPosterStats(g, data, width, t) {
     [
       [data.merged, t('PRs merged', '合入 PR')],
       [data.reviewed, t('PRs reviewed', '评审 PR')],
-      [data.active, t('Active months', '活跃月份')],
+      [t(monthLabels[data.peak], data.peak + 1), t('Peak month', '年度高光月'), '', white, t('', '月')],
       [data.partners, t('Collaborators', '合作伙伴')],
     ],
     [
@@ -774,9 +879,11 @@ function drawPosterStats(g, data, width, t) {
     if (!visible.length) return;
     const cell = width / visible.length;
     const y = i ? 149 : 40;
-    visible.forEach(([n, label, sign = '', color], j) => {
+    visible.forEach(([n, label, sign = '', color, unit], j) => {
       const x = (j + .5) * cell;
-      text(g, sign + n.toLocaleString('en-US'), x, y, i ? 54 : 72, color, 'Instrument, serif', cell - 20);
+      const value = sign + n.toLocaleString('en-US');
+      text(g, value, unit ? x - 22 : x, y, i ? 54 : 72, color, 'Instrument, serif', cell - 20);
+      if (unit) text(g, unit, x + g.measureText(value).width / 2, y + 9, 38, color);
       text(g, label, x, y + (i ? 44 : 53), 25, posterMuted, undefined, cell - 12);
     });
   });

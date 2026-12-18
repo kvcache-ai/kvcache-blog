@@ -240,6 +240,7 @@ body.playing { grid-template-rows: auto 1fr }
 .metrics b { display: block; font: normal clamp(32px,3.6vw,58px)/1.12 Instrument,serif; color: var(--gold); margin-bottom: 6px }
 #art { min-width: 0; display: grid; place-content: center; justify-items: center }
 #scene { display: block; width: min(47vw,64vh,750px); height: auto; max-width: 100% }
+#scene.network { width: min(51vw, 82svh, 940px); max-width: none }
 #art:has(.scene-links) #scene, .scene-links { grid-area: 1 / 1 }
 .scene-links { position: relative; width: 100%; container-type: inline-size }
 .release-track { display: flex; flex-direction: column-reverse }
@@ -370,6 +371,7 @@ html[lang="zh"] #copy p { line-height: 1.8; max-width: 26em }
   #story { grid-template-columns: 100%; justify-items: center; align-content: center; gap: 16px; text-align: center; padding: 7px 0 20px }
   #art { grid-row: 1 }
   #scene { width: min(86vw, 40svh) }
+  #scene.network { width: min(97vw, 52svh) }
   #scene.community-dna { width: min(89vw, 46svh) }
   #story:has(.recap-links) { --track-height: 41svh }
   #art:has(.scene-links) #scene { width: min(89vw, var(--track-height, 51svh)) }
@@ -429,6 +431,7 @@ html[lang="zh"] #copy p { line-height: 1.8; max-width: 26em }
   .search { gap: 7px; padding: 4px 4px 4px 10px }
   .primary { font-size: 14px; min-height: 40px; padding: 8px 13px }
   #scene { width: 33svh }
+  #scene.network { width: min(97vw, 43svh) }
   #poster { max-height: 31svh; max-width: 73vw }
   #story { gap: 9px; padding: 4px 0 12px }
   #story:has(.scene-links) { gap: 4px; padding-bottom: 6px }
@@ -483,6 +486,7 @@ html[lang="zh"] #copy p { line-height: 1.8; max-width: 26em }
   #copy p, #copy .detail { font-size: 14px }
   #art { grid-row: auto }
   #scene, #poster { max-width: 40vw; width: auto; max-height: 55vh }
+  #scene.network { width: min(48vw, 78svh); max-height: none }
   #art:has(.scene-links) #scene, #scene.community-dna { width: min(40vw, 64svh); max-height: none }
   #story:has(.release-track) .recap-links { margin-inline: 0; justify-content: flex-start }
   #recap { padding-block: 0 12px }
