@@ -7,7 +7,7 @@
   <meta name="robots" content="noindex">
   <link rel="icon" type="image/webp" href="./media/pastry.webp">
   <title>Mooncake Wrapped 2026 · KVCache.AI</title>
-  <meta name="description" content="Explore a sample year in the Mooncake open-source community and bake a mooncake from your contributions.">
+  <meta name="description" content="Explore Mooncake’s 2026 community recap and bake a mooncake from your GitHub contributions.">
   <link rel="preload" as="image" href="./media/moon.webp">
   <link rel="preload" as="font" type="font/woff2" crossorigin href="./media/serif.woff2">
   <link rel="stylesheet" href="./wrapped.css">
@@ -51,10 +51,18 @@
         <div id="choices" role="listbox" hidden></div>
         <div id="error" role="alert"></div>
       </form>
-      <button id="demo" class="text-link">
-        <span class="play-icon" aria-hidden="true"></span>
-        <span data-zh="观看个人示例">Watch a sample recap</span>
-      </button>
+      <div class="recap-options">
+        <button id="community" class="text-link">
+          <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true">
+            <circle cx="9" cy="8" r="3.5"/><path d="M2 20v-1a6 5 0 0 1 6-5h2a6 5 0 0 1 6 5v1M16 5a3.5 3.5 0 0 1 0 6.5M18 14.5a5 5 0 0 1 4 5"/>
+          </svg>
+          <span data-zh="社区年度回顾">Community recap</span>
+        </button>
+        <button id="demo" class="text-link">
+          <span class="play-icon" aria-hidden="true"></span>
+          <span id="featured-label"></span>
+        </button>
+      </div>
     </section>
     <section id="recap" hidden>
       <div id="progress" role="group" aria-label="Chapters"></div>
@@ -66,30 +74,23 @@
         </div>
       </div>
       <nav id="controls">
-        <button class="circle" id="prev" aria-label="Previous chapter">←</button>
-        <button class="circle" id="toggle"><span class="play-icon"></span></button>
+        <button id="prev"><span class="arrow" aria-hidden="true">←</span><span data-zh="上一页">Previous</span></button>
         <span id="position"></span>
-        <span class="sample-note" data-zh="示例数据">Sample data</span>
+        <time class="snapshot-note" id="snapshot-note"></time>
+        <button id="toggle"></button>
         <button class="primary" id="next"></button>
       </nav>
     </section>
   </main>
   <footer>
-    <button id="community" class="text-link">
-      <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true">
-        <circle cx="9" cy="8" r="3.5"/><path d="M2 20v-1a6 5 0 0 1 6-5h2a6 5 0 0 1 6 5v1M16 5a3.5 3.5 0 0 1 0 6.5M18 14.5a5 5 0 0 1 4 5"/>
-      </svg>
-      <span data-zh="社区年度回顾">Community recap</span> <span aria-hidden="true">↗</span>
-    </button>
-    <button id="about" class="text-link"><span class="info" aria-hidden="true">i</span><span data-zh="示例数据说明">Sample data</span></button>
+    <button id="about" class="text-link"><span class="info" aria-hidden="true">i</span><span data-zh="数据说明">About the data</span></button>
   </footer>
   <dialog id="notes">
     <form method="dialog"><button class="circle" aria-label="Close">×</button></form>
-    <h2 data-zh="关于本次预览">About this preview</h2>
-    <p data-zh="本次预览的个人贡献、协作关系和社区统计均为虚构示例。用户名只在浏览器中用于生成固定样例，无需登录 GitHub。">Every contribution, profile, and community total in this preview is fictional. Your username picks a repeatable example in this browser. No GitHub account or sign-in is needed.</p>
-    <p data-zh="2026 年至少合入 1 个 PR 的开发者可以查看个人回顾。没有合入记录时，会展示社区年度回顾。">Developers with at least one PR merged in 2026 get a personal recap. Everyone else sees the community recap.</p>
-    <p data-zh="查看开发者示例">Sample developer recaps</p>
-    <div id="profiles"></div>
+    <h2 data-zh="数据说明">About the data</h2>
+    <p><a href="https://github.com/kvcache-ai/Mooncake">kvcache-ai/Mooncake</a> · <time id="snapshot-cutoff"></time></p>
+    <p data-zh="在本次统计期间至少有 1 个 PR 合入 main 的开发者可以查看个人回顾。其余访客会看到社区回顾。">Developers with at least one PR merged into main during the reporting period get a personal recap. Other visitors see the community recap.</p>
+    <p data-zh="评审指标按获得区间内正式评审的已合入 PR 去重。贡献统计排除 GitHub 标记的机器人。发布指标统计主线正式版本，每个 PR 归到首次发布它的版本。">Review metrics count distinct merged PRs with a submitted review during the reporting period. Contribution counts exclude accounts GitHub identifies as bots. Release metrics credit each PR to its first stable mainline release.</p>
   </dialog>
   <div id="arrival" hidden role="status"><i></i><span></span></div>
   <noscript>Please enable JavaScript to play Mooncake Wrapped.</noscript>

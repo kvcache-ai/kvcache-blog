@@ -146,8 +146,8 @@ input::placeholder { color: #b9c2d2 }
 .primary:hover { background: #ffeabf; color: #21180f; box-shadow: 0 0 30px #ffc05442; transform: translateY(-2px) }
 .arrow { font: 22px/1 Arial, sans-serif }
 .text-link { font-size: 15px; font-weight: 500; min-height: 42px }
-#demo { margin: 13px 0 0 5px; color: #ffe3af }
-#demo:hover { color: white }
+.recap-options { display: flex; flex-wrap: wrap; gap: 0 24px; margin: 13px 0 0 5px; color: #ffe3af }
+.recap-options button:hover { color: white }
 .play-icon { display: grid; place-content: center; width: 21px; height: 21px; border-radius: 50%; border: 1.2px solid }
 .play-icon::after { content: ""; margin-left: 2px; border-left: 6px solid; border-top: 4px solid transparent; border-bottom: 4px solid transparent }
 #choices {
@@ -155,13 +155,12 @@ input::placeholder { color: #b9c2d2 }
   border: 1px solid var(--hairline); background: #101e34; box-shadow: 0 8px 40px #02050c88;
 }
 #choices.above { top: auto; bottom: calc(100% + 7px) }
-#choices button, #profiles button { display: flex; justify-content: space-between; font-size: 15px; border-radius: 12px; padding: 13px 16px; width: 100%; text-align: left }
-#choices small, #profiles small { color: var(--soft) }
-#choices button[aria-selected="true"], #choices button:hover, #profiles button:hover { background: #233550 }
+#choices button { display: flex; justify-content: space-between; font-size: 15px; border-radius: 12px; padding: 13px 16px; width: 100%; text-align: left }
+#choices small { color: var(--soft) }
+#choices button[aria-selected="true"], #choices button:hover { background: #233550 }
 #error:not(:empty) { color: #ffd8bd; padding: 8px 0 0 14px; font-size: 14px }
-footer { padding: 8px var(--edge) clamp(18px, 3.5vh, 48px); color: #f5f6fb }
+footer { justify-content: flex-end; padding: 8px var(--edge) clamp(18px, 3.5vh, 48px); color: #f5f6fb }
 footer button { text-shadow: 0 2px 6px #000 }
-#community span:last-child { font-size: 18px }
 #about { font-size: 14px; color: var(--soft); gap: 8px }
 #about:hover { color: var(--gold) }
 .info { font: 16px/1 Georgia, serif; display: grid; place-items: center; height: 18px; width: 18px; border: 1px solid; border-radius: 100% }
@@ -170,7 +169,7 @@ dialog::backdrop { background: #020a18ab; backdrop-filter: blur(8px) }
 dialog form { float: right }
 dialog h2 { font-size: 42px }
 dialog p { margin: 21px 0; color: var(--soft) }
-#profiles { margin: -12px -14px }
+dialog a, .recap-links a { color: var(--gold) }
 #arrival {
   position: fixed; inset: 0; display: grid; gap: 36px; align-content: center; justify-items: center;
   background: #040c1aee; color: var(--gold); font-size: 18px; letter-spacing: .03em; z-index: 10;
@@ -208,26 +207,91 @@ body.playing { grid-template-rows: auto 1fr }
 .metrics b { display: block; font: normal clamp(32px,3.6vw,58px)/1.12 Instrument,serif; color: var(--gold); margin-bottom: 6px }
 #art { min-width: 0; display: grid; place-content: center; justify-items: center }
 #scene { display: block; width: min(47vw,64vh,750px); height: auto; max-width: 100% }
+#art:has(.scene-links) #scene, .scene-links { grid-area: 1 / 1 }
+.scene-links { position: relative; width: 100%; container-type: inline-size }
+.release-track { display: flex; flex-direction: column-reverse }
+.release {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-self: flex-end;
+  width: 39%;
+  text-align: left;
+  color: var(--gold);
+  font-size: clamp(15px, 5.2cqw, 32px);
+  font-weight: 600;
+  line-height: 1.25;
+  text-decoration: none;
+  text-shadow: 0 1px 6px var(--ink);
+}
+.release:nth-child(even) { align-self: flex-start; text-align: right }
+.release time { font-size: min(4.3cqw, 18px); font-weight: 450; color: var(--soft); white-space: nowrap; font-variant-numeric: tabular-nums }
+.release:is(:hover, :focus-visible) { color: white; text-decoration: underline }
+.planet {
+  position: absolute;
+  display: grid;
+  justify-items: center;
+  gap: .7cqw;
+  transform: translate(-50%, -2.7cqw);
+  color: var(--paper);
+  text-decoration: none;
+  white-space: nowrap;
+  font-size: min(3.4cqw, clamp(10px, 3.15cqw, 18px));
+  font-weight: 550;
+  line-height: 1.15;
+  text-shadow: 0 1px 4px var(--ink), 0 0 6px var(--ink);
+}
+.planet::before {
+  content: "";
+  width: 5.4cqw;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: radial-gradient(circle at 30% 25%, #fff, var(--tint) 23%, transparent 74%),
+    linear-gradient(140deg, var(--tint), #091730 80%);
+  box-shadow: inset 0 0 .4cqw var(--tint), 0 0 2cqw color-mix(in srgb, var(--tint) 45%, transparent);
+  transition: transform .2s;
+}
+.planet:nth-child(4n+2)::after {
+  content: "";
+  position: absolute;
+  top: 1.75cqw;
+  width: 8.5cqw;
+  height: 1.9cqw;
+  border: .3cqw solid var(--tint);
+  border-top-color: transparent;
+  border-radius: 50%;
+  transform: rotate(-22deg);
+}
+.planet:is(:hover, :focus-visible) { color: var(--tint); text-decoration: underline }
+.planet:is(:hover, :focus-visible)::before { transform: scale(1.15) }
 #poster { display: block; max-width: min(42vw, 690px); max-height: 61vh; border-radius: 15px; box-shadow: 0 18px 64px #0007; animation: reveal .5s }
-#controls { justify-content: flex-start; gap: 14px }
+#controls { justify-content: flex-start; gap: 18px; white-space: nowrap; min-width: 0 }
 .circle { width: 44px; height: 44px; border: 1px solid var(--hairline); border-radius: 100%; font-size: 22px }
 .circle:hover, .chip:hover { border-color: var(--gold) }
-#toggle .play-icon { border: none }
-.pause { width: 11px; height: 14px; border-inline: 3px solid }
+#prev {
+  min-height: 49px; padding-inline: 22px; border-radius: 100px;
+  border: 1px solid var(--gold); background: #ffda981a; color: var(--gold); font-weight: 650;
+}
+#prev:disabled { opacity: .55 }
+#prev:hover { background: #ffda9833; color: var(--paper); transform: translateY(-2px) }
+#toggle { min-height: 44px; padding-inline: 6px; font-weight: 550; font-size: 15px }
+#toggle .play-icon, .pause { color: var(--gold) }
+.pause { width: 11px; height: 14px; border-inline: 3px solid; margin-inline: 5px }
 #position { color: var(--soft); font-size: 14px; font-variant-numeric: tabular-nums }
-.sample-note { color: var(--soft); font-size: 13px; padding-left: 14px; border-left: 1px solid var(--hairline) }
-#next { margin-left: auto }
-.actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 20px; align-items: center }
+.snapshot-note { color: var(--soft); font-size: 13px; padding-left: 14px; border-left: 1px solid var(--hairline) }
+#toggle, #toggle[hidden] + #next { margin-left: auto }
+.recap-links, .actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 20px; align-items: center }
+.recap-links a { text-decoration: none }
+#story:has(.release-track) .recap-links { max-width: 280px }
 .chip { background: #0a193699; border: 1px solid var(--hairline); border-radius: 40px; padding: 9px 17px; font-size: 14px }
 .chip[aria-pressed="true"] { color: var(--gold); background: #ffda9814; border-color: #ffda988f }
 html[lang="zh"] h2 { font-family: "Songti SC", "Noto Serif CJK SC", serif; font-size: 32px; line-height: 1.3 }
 html[lang="zh"] #copy h2 { font-size: clamp(42px,5vw,84px); line-height: 1.24; margin: .32em 0 }
 html[lang="zh"] #copy em { font-family: inherit; font-style: normal }
 html[lang="zh"] #copy p { line-height: 1.8; max-width: 26em }
-@media(min-aspect-ratio: 19/10) {
-  #cover { height: 100%; width: 180svh; mask-image: linear-gradient(90deg,transparent,black 12%,black 96%,transparent); left: 57% }
-}
 @media(max-width: 1050px) {
+  #controls { gap: 12px }
   #landing { width: 43vw; margin-left: 7vw }
   .primary { padding-inline: 21px }
   .search { gap: 10px; padding-left: 15px }
@@ -241,7 +305,7 @@ html[lang="zh"] #copy p { line-height: 1.8; max-width: 26em }
   .brand { gap: 6px; font-size: 17px }
   .brand svg { width: 31px }
   .settings { gap: 13px; font-size: 13px }
-  .sample-note { position: absolute; top: 50px; left: var(--edge); border: 0; padding: 0; font-size: 10px }
+  .snapshot-note { position: absolute; top: 50px; left: var(--edge); border: 0; padding: 0; font-size: 10px }
   .settings button { min-width: 32px }
   #language { gap: 6px }
   #sound-text, #home span:last-child { display: none }
@@ -263,9 +327,9 @@ html[lang="zh"] #copy p { line-height: 1.8; max-width: 26em }
   .search { padding: 6px 6px 6px 15px }
   .search svg { width: 21px }
   .text-link, #about { font-size: 13px }
-  #demo { margin: 8px 0 0 }
-  footer { gap: 4px; padding: 10px var(--edge) max(12px,env(safe-area-inset-bottom)) }
-  footer .text-link { gap: 6px }
+  .recap-options { justify-content: center; column-gap: 18px; margin: 8px 0 0 }
+  .recap-options .text-link { gap: 6px }
+  footer { justify-content: center; padding: 10px var(--edge) max(12px,env(safe-area-inset-bottom)) }
   .playing #cover { transform: translateX(-65%); opacity: .1 }
   .playing header { padding-bottom: 11px }
   #recap { padding-block: 4px max(17px,env(safe-area-inset-bottom)) }
@@ -273,6 +337,10 @@ html[lang="zh"] #copy p { line-height: 1.8; max-width: 26em }
   #story { grid-template-columns: 100%; justify-items: center; align-content: center; gap: 16px; text-align: center; padding: 7px 0 20px }
   #art { grid-row: 1 }
   #scene { width: min(86vw, 40svh) }
+  #scene.community-dna { width: min(89vw, 46svh) }
+  #story:has(.recap-links) { --track-height: 41svh }
+  #art:has(.scene-links) #scene { width: min(89vw, var(--track-height, 51svh)) }
+  #story:has(.release-track) .recap-links { margin-inline: auto; justify-content: center }
   #poster { max-width: 84vw; max-height: 39svh; border-radius: 9px }
   #copy h2 { font-size: clamp(44px, min(13vw,7.2svh),74px); margin: .23em 0 }
   html[lang="zh"] #copy h2 { font-size: clamp(32px,8.8vw,50px) }
@@ -288,7 +356,22 @@ html[lang="zh"] #copy p { line-height: 1.8; max-width: 26em }
   .circle { height: 40px; width: 40px }
   .chip { padding: 8px 14px; font-size: 13px }
   #position { font-size: 13px }
-  #next { padding-inline: 14px }
+  #prev, #next { min-height: 44px; padding-inline: 14px; font-size: 15px; gap: 7px }
+  #toggle { gap: 6px; font-size: 14px }
+}
+@media(max-width: 520px) {
+  #position { position: absolute; right: var(--edge); top: 48px }
+  #toggle { padding-inline: 0 }
+  #prev, #next { padding-inline: 11px; font-size: 14px; gap: 5px }
+}
+@media(max-width: 400px), (max-width: 650px) and (orientation: landscape) {
+  #prev, #next { padding-inline: 8px; gap: 4px; font-size: 13px }
+  #toggle { font-size: 13px; gap: 4px }
+  #controls .arrow { font-size: 18px }
+  #next { flex-shrink: 1; white-space: normal; line-height: 1.1; padding-block: 5px }
+}
+@media(max-width: 390px) {
+  html[lang="en"] #story:has(.release-track) + #controls .arrow { display: none }
 }
 @media(max-width: 375px) {
   header { gap: 8px }
@@ -297,7 +380,7 @@ html[lang="zh"] #copy p { line-height: 1.8; max-width: 26em }
 }
 @media(max-width: 430px) and (max-height: 740px) {
   header { padding-top: 7px }
-  .sample-note { top: 42px }
+  .snapshot-note { top: 42px }
   #landing { margin: 28svh auto 0 }
   h1 { font-size: 10.8svh; margin-bottom: .17em }
   .intro { font-size: 14px; margin-bottom: 12px }
@@ -308,27 +391,29 @@ html[lang="zh"] #copy p { line-height: 1.8; max-width: 26em }
   #scene { width: 33svh }
   #poster { max-height: 31svh; max-width: 73vw }
   #story { gap: 9px; padding: 4px 0 12px }
+  #story:has(.scene-links) { gap: 4px; padding-bottom: 6px }
+  #story:has(.release-track) .recap-links { gap: 6px; max-width: 240px }
+  #story:has(.release-track) .chip { padding-block: 5px }
   #copy h2 { font-size: min(11.5vw,6.7svh) }
   #copy p { font-size: 14px }
   html[lang="zh"] #copy h2 { font-size: min(9.5vw,5.5svh) }
   html[lang="zh"] #copy p { line-height: 1.5 }
-  #copy .detail, .actions, .metrics { margin-top: 9px }
+  #copy .detail, .recap-links, .actions, .metrics { margin-top: 9px }
   .chip { padding: 7px 11px; font-size: 12px }
   .settings { gap: 6px }
   #controls { gap: 6px }
-  #position { font-size: 12px }
-  #next { padding-inline: 12px }
+  #position { top: 40px; font-size: 12px }
   #recap { padding-bottom: 10px }
 }
 @media(max-height: 600px) and (orientation: landscape) {
   header, footer, .playing header { padding-block: 3px }
-  .sample-note { position: static; font-size: 12px }
+  .snapshot-note { position: static; font-size: 12px; white-space: normal }
   #landing { width: 46%; margin: 8px 0 8px var(--edge); text-align: left; display: block }
   #cover { width: 100%; height: 100%; transform: translateX(-50%); mask-image: none }
   h1 { font-size: 13vh; margin-bottom: 12px }
   h1 em { margin: 0 }
   .intro, .year { font-size: 14px; margin-bottom: 8px }
-  #demo { margin-top: 2px }
+  .recap-options { margin-top: 2px }
   #story { grid-template-columns: 50% 50%; text-align: left; padding: 0; gap: 0; justify-items: normal }
   #copy h2 { font-size: min(6vw,10vh) }
   html[lang="zh"] #copy h2 { font-size: min(5vw,8vh) }
@@ -336,9 +421,36 @@ html[lang="zh"] #copy p { line-height: 1.8; max-width: 26em }
   #copy p, #copy .detail { font-size: 14px }
   #art { grid-row: auto }
   #scene, #poster { max-width: 40vw; width: auto; max-height: 55vh }
+  #art:has(.scene-links) #scene, #scene.community-dna { width: min(40vw, 64svh); max-height: none }
+  #story:has(.release-track) .recap-links { margin-inline: 0; justify-content: flex-start }
   #recap { padding-block: 0 12px }
   .actions, .metrics, #copy .eyebrow { justify-content: flex-start; margin-top: 8px }
   #copy .primary, #copy .chip { min-height: 36px; font-size: 12px; padding: 6px 12px }
+}
+@media(min-aspect-ratio: 19/10) {
+  /* Keep the moon and its canvas orbit at the artwork's natural aspect ratio. */
+  #cover {
+    --art-width: calc(100svh * 1672 / 941);
+    width: var(--art-width);
+    height: 100svh;
+    left: calc(100% - var(--art-width) / 2);
+    mask-image: none;
+    mask-clip: no-clip;
+  }
+  /* Extend only the left quarter of the landscape to the viewport edge. */
+  #cover::before {
+    content: "";
+    position: absolute;
+    inset: 0 75% 0 auto;
+    width: calc(100vw - 75%);
+    background: inherit;
+    background-position: left center;
+    background-size: 400% 100%;
+  }
+  .universe::after {
+    background: linear-gradient(90deg, #03091966 30%, transparent 62%),
+      linear-gradient(#03091970, transparent 16%, transparent 74%, #020813b3);
+  }
 }
 #copy h2.pr-title, html[lang="zh"] #copy h2.pr-title {
   font-family: Instrument, "Songti SC", "Noto Serif CJK SC", serif;

@@ -1,8 +1,11 @@
+import { formatDate } from './recap.js';
+
 const tau = 2 * Math.PI;
 const gold = '#ffda98';
 const ice = '#a1cfff';
 const white = '#fff7e8';
 const palette = [gold, ice, '#c1afff', '#8cddcc', '#f19c85'];
+const dnaColors = [...palette, '#ffb6df', '#c4eb88', '#68dfee', '#adb9cc'];
 const monthLabels = 'Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec'.split(' ');
 const reduce = matchMedia('(prefers-reduced-motion: reduce)');
 
@@ -131,6 +134,44 @@ export function bake(data) {
   return cake;
 }
 
+function communityFlag(g, x, base, time) {
+  g.save();
+  g.translate(x, base);
+  const ripple = 9 * Math.sin(time * 2.7) * Math.exp(-Math.max(0, time - 1.5));
+  const cloth = g.createLinearGradient(0, 0, 210, 0);
+  cloth.addColorStop(0, '#0c1c37');
+  cloth.addColorStop(.28, '#274876');
+  cloth.addColorStop(.72, '#0a1832');
+  cloth.addColorStop(1, '#20406a');
+  g.beginPath();
+  g.moveTo(0, -226);
+  g.bezierCurveTo(65, -256, 148, -196, 210, -232 + ripple);
+  g.lineTo(210, -96 + ripple);
+  g.bezierCurveTo(148, -60, 65, -120, 0, -90);
+  g.closePath();
+  g.fillStyle = cloth;
+  g.fill();
+  g.strokeStyle = gold;
+  g.lineWidth = 3;
+  g.stroke();
+  line(g, [0, 0], [0, -243], '#172640', 10);
+  line(g, [-2, 0], [-2, -243], gold, 4);
+  circle(g, 0, -243, 8, gold, '#172640', 2);
+
+  // Roundel from Mooncake/image/mooncake-icon.png, without the horizontal wordmark.
+  g.translate(104, -159 + ripple / 8);
+  g.lineCap = 'round';
+  circle(g, 0, 0, 24.5, null, gold, 4.5);
+  for (let i = 0; i < 8; i++) {
+    g.rotate(tau / 8);
+    circle(g, 44, 0, 6.8, null, gold, 4.5);
+    g.beginPath();
+    g.arc(0, 0, 44, .29, tau / 8 - .29);
+    g.stroke();
+  }
+  g.restore();
+}
+
 function landing(g, data, time) {
   const r = 276;
   moon(g, r);
@@ -149,10 +190,11 @@ function landing(g, data, time) {
   const y = -135 - 400 * (1 - ease(time / 1.5));
   const x = -100;
   glow(g, x, y + 78, 72, '#ffffffcc');
+  if (data.community) return communityFlag(g, x, y + 78, time);
   line(g, [x,y - 65], [x,y + 78], '#283351', 6);
   g.fillStyle = '#122543';
   g.fillRect(x, y - 64, 115, 74);
-  text(g, data.community ? 'MC' : data.login[0].toUpperCase(), x + 57, y - 24, 54, gold, 'Instrument, serif');
+  text(g, data.login[0].toUpperCase(), x + 57, y - 24, 54, gold, 'Instrument, serif');
 }
 
 function firstPR(g, data, time) {
@@ -245,25 +287,32 @@ function blocks(g, data, time) {
   }
 }
 
-function dna(g, data, time) {
+function dna(g, data, time, t) {
+  const expanded = data.areas.length > 5;
   g.save();
-  g.translate(0, -95);
+  g.translate(0, expanded ? -184 : -95);
   moon(g, 171);
   let a = -tau / 4;
-  data.counts.forEach((n, i) => {
+  data.areas.forEach(([, n], i) => {
     const arc = n / data.merged * tau;
     if (n) {
       g.beginPath();
-      g.arc(0, 0, 251, a, a + Math.max(0, arc - .024) * ease(time - i * .13));
+      const gap = Math.min(.024, expanded ? arc * .15 : arc);
+      g.arc(0, 0, 251, a, a + (arc - gap) * ease(time - i * .13));
       g.lineWidth = 65;
-      g.strokeStyle = palette[i];
+      g.strokeStyle = dnaColors[i];
       g.stroke();
     }
     a += arc;
   });
   g.restore();
-  const rows = data.areas.map((name,i) => name + '  ·  ' + data.counts[i]);
-  rows.forEach((row,i) => text(g, row, i === 4 ? 0 : (i % 2 ? 207 : -207), 285 + Math.floor(i/2)*65, 35, palette[i], undefined, 390));
+  const rows = data.areas.map(([name, count]) => (Array.isArray(name) ? t(...name) : name) + '  ·  ' + count);
+  rows.forEach((row, i) => {
+    const lastRowAlone = i >= 4 && i === rows.length - 1 && i % 2 === 0;
+    const x = lastRowAlone ? 0 : (i % 2 ? 1 : -1) * (expanded ? 260 : 207);
+    const y = (expanded ? 180 : 285) + Math.floor(i / 2) * (expanded ? 72 : 65);
+    text(g, row, x, y, expanded ? 39 : 35, dnaColors[i], undefined, expanded ? 490 : 390);
+  });
 }
 
 function orbit(g, data, time, t) {
@@ -283,6 +332,34 @@ function orbit(g, data, time, t) {
   }
 }
 
+// Keep the project links stationary while light travels along the two orbits.
+const projectRadii = [238, 454];
+const orbitCenterY = -27;
+
+export function placePlanet(link, index, total) {
+  const inner = Math.min(8, total);
+  const outer = index >= inner;
+  const turn = outer ? (index - inner) / (total - inner) : (index + .5) / inner;
+  const [x, y] = point(projectRadii[outer ? 1 : 0], tau * (turn - .25));
+  link.style.left = (50 + x / 1080 * 100) + '%';
+  link.style.top = (50 + (y + orbitCenterY) / 1080 * 100) + '%';
+  link.style.setProperty('--tint', palette[index % palette.length]);
+}
+
+function ecosystem(g, data, time) {
+  g.translate(0, orbitCenterY);
+  glow(g, 0, 0, 524, '#538bde42');
+  projectRadii.forEach((radius, i) => {
+    const color = i ? ice : gold;
+    circle(g, 0, 0, radius, null, color + '60', 2);
+    const angle = time * (i ? -.26 : .38);
+    for (let j = 0; j < 3; j++) {
+      star(g, ...point(radius, angle + j * tau / 3), 10, color);
+    }
+  });
+  moon(g, 87);
+}
+
 function network(g, data, time) {
   const names = data.peers;
   names.forEach((name,i) => {
@@ -296,10 +373,10 @@ function network(g, data, time) {
     glow(g,x,y,130,color + '46');
     circle(g,x,y,54,'#12223b',color,2);
     text(g,name[0].toUpperCase(),x,y,60,color,'Instrument, serif');
-    text(g,(data.community ? '' : '@') + name,x,y+92,34,white,undefined,286);
+    text(g,'@' + name,x,y+92,34,white,undefined,286);
   });
   circle(g,0,0,103,'#12223b',gold,3);
-  text(g,data.community ? 'MC' : data.login.slice(0,2).toUpperCase(),0,0,90,gold,'Instrument,serif');
+  text(g,data.login.slice(0,2).toUpperCase(),0,0,90,gold,'Instrument,serif');
 }
 
 function review(g, data, time) {
@@ -327,15 +404,17 @@ function review(g, data, time) {
   line(g,[-22,34],[85,-73],gold,16);
 }
 
-function journey(g, data, time, t) {
-  const labels = data.community ? ['RFC', 'PR', t('Review', '评审'), 'v0.3.14'] :
-    ['#' + data.firstPR.number, t('Review', '评审'), t('Merge', '合入'), 'v0.3.14'];
-  const stops = [[-329,268],[70,139],[-90,-133],[259,-309]];
-  const progress = Math.min(3, time * .85);
+function journey(g, data, time) {
+  // Each stop is centered in its release link's row, from bottom to top.
+  const stops = data.releaseTimeline.map((_, i, releases) => [
+    i % 2 ? -54 : 54, 540 - (i + .5) * 1080 / releases.length,
+  ]);
+  const duration = 2.6;
+  const progress = clamp(time / duration) * (stops.length - 1);
   for (let i = 1; i < stops.length; i++) {
     const [x,y] = stops[i-1], [endX,endY] = stops[i];
     const p = clamp(progress - i + 1);
-    const bend = i % 2 ? 90 : -90;
+    const bend = i % 2 ? 48 : -48;
     const cx = (x + endX) / 2 + bend, cy = y - 100;
     const at = u => [
       (1-u)**2*x + 2*(1-u)*u*cx + u*u*endX,
@@ -360,13 +439,13 @@ function journey(g, data, time, t) {
     const color = progress >= i ? gold : ice;
     glow(g,x,y,96,color + '82');
     circle(g,x,y,19,color);
-    text(g,labels[i],x + (i % 2 ? 23 : -20),y + (i === 3 ? -80 : 77),49,color);
   });
-  // The last stage lights the upper engine and launches from the release node.
   g.save();
-  const lift = ease((time - 3.4) / 1.7);
-  g.translate(325 + 77 * lift, -238 - 105 * lift + 6 * Math.sin(3 * time));
-  g.rotate(.6);
+  const lift = ease((time - duration) / 1.2);
+  const direction = stops.length % 2 ? -1 : 1;
+  g.translate(direction * (115 + 120 * lift), -397 - 54 * lift + 6 * Math.sin(3 * time));
+  g.rotate(direction * 1.1);
+  g.scale(.85, .85);
   const plume = 69 + lift * 80 + Math.sin(time * 21) * 10;
   glow(g,0,62,135,gold + '60');
   g.fillStyle = gold;
@@ -450,9 +529,10 @@ function revealCake(g, data, time, t, cake) {
   if (stamp > 0 && stamp < 1) glow(g,0,0,630,'#fff5cf' + Math.round(Math.sin(stamp * Math.PI)*241).toString(16).padStart(2,'0'));
 }
 
-const scenes = { landing, firstPR, blocks, dna, orbit, network, review, journey, identity, cake: revealCake };
+const scenes = { landing, firstPR, blocks, dna, orbit, ecosystem, network, review, journey, identity, cake: revealCake };
 
 export function animate(canvas, scene, data, cake, t) {
+  canvas.classList.toggle('community-dna', scene === 'dna' && data.community);
   const g = canvas.getContext('2d');
   const start = performance.now();
   let frame;
@@ -522,13 +602,19 @@ export function sky(canvas) {
 
 export async function loadAvatar(data) {
   if (!data.avatar) return null;
-  const avatar = image(data.avatar);
+  const avatar = new Image();
+  avatar.crossOrigin = 'anonymous';
+  avatar.src = data.avatar;
+  let timer;
   try {
-    await avatar.decode();
-    return avatar;
+    return await Promise.race([
+      avatar.decode().then(() => avatar),
+      new Promise(resolve => { timer = setTimeout(() => resolve(null), 2500); }),
+    ]);
   } catch {
-    // Missing profile images use the same local identicon as custom handles.
     return null;
+  } finally {
+    clearTimeout(timer);
   }
 }
 
@@ -542,7 +628,7 @@ function drawAvatar(g, avatar, seed, x, y, size) {
   if (avatar) {
     g.drawImage(avatar, -r, -r, size, size);
   } else {
-    // A symmetric five-column pattern gives each sample handle a stable avatar.
+    // A symmetric five-column pattern gives each GitHub handle a stable avatar.
     g.fillStyle = '#f7f4ff';
     g.fillRect(-r, -r, size, size);
     g.fillStyle = 'hsl(' + seed % 360 + ' 52% 43%)';
@@ -677,7 +763,8 @@ export function drawPoster(canvas, data, cake, format, avatar, t) {
   });
   const bottom = h - (wide ? 125 : 117);
   const footer = ['KVCache.AI'];
-  if (data.percentile) footer.push(t('Top ' + data.percentile + '% by merged PRs', '合入 PR 数前 ' + data.percentile + '%'));
-  footer.push(t('Sample data', '示例数据'));
+  if (data.percentile < 100) footer.push(t('Top ' + data.percentile + '% by merged PRs', '合入 PR 数前 ' + data.percentile + '%'));
+  const date = formatDate(data.cutoff, t('en-US', 'zh-CN'), 'medium');
+  footer.push(t('Through ' + date, '截至 ' + date));
   text(g, footer.join('    /    '), x, bottom, 30, '#cfd7e9');
 }
