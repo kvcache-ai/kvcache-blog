@@ -273,7 +273,7 @@ function posterControls(copy) {
   const formats = element('div', undefined, 'actions');
   const poster = byId('poster');
   const owner = data.community ? t('the Mooncake community', 'Mooncake 社区') : data.name + ' (@' + data.login + ')';
-  poster.ariaLabel = t('Mooncake Wrapped 2026 poster for ' + owner, owner + ' 的 Mooncake 2026 年度海报') + ' · ' + t(...data.flavor);
+  poster.ariaLabel = t('Mooncake Wrapped 2026 poster for ' + owner, owner + ' 的 Mooncake 2026 年度海报') + ' · ' + t(...data.posterFlavor).join(' ');
   function choose(shape) {
     format = shape;
     for (const node of formats.children) node.setAttribute('aria-pressed',String(node.textContent === shape));
