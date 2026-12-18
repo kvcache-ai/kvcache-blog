@@ -340,6 +340,18 @@ html[lang="zh"] #copy p { line-height: 1.8; max-width: 26em }
   .actions, .metrics, #copy .eyebrow { justify-content: flex-start; margin-top: 8px }
   #copy .primary, #copy .chip { min-height: 36px; font-size: 12px; padding: 6px 12px }
 }
+#copy h2.pr-title, html[lang="zh"] #copy h2.pr-title {
+  font-family: Instrument, "Songti SC", "Noto Serif CJK SC", serif;
+  font-size: clamp(30px, min(5.7vw, 9vh), 96px);
+  line-height: 1.12;
+  letter-spacing: -.015em;
+  white-space: pre-wrap;
+}
+@media(max-width: 760px) and (orientation: portrait), (max-aspect-ratio: 4/5) {
+  #copy h2.pr-title, html[lang="zh"] #copy h2.pr-title {
+    font-size: clamp(25px, min(10vw, 5.4svh), 56px);
+  }
+}
 @media(prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important }
 }

@@ -118,12 +118,12 @@ sound.addEventListener('click', () => {
   if (soundEnabled) unlockSound();
 });
 
-function profileButton({ login, role }) {
+function profileButton({ login, name }) {
   const node = button('@' + login, () => {
     byId('notes').close();
     start(login);
   });
-  node.append(element('small', t(...role)));
+  node.append(element('small', name));
   return node;
 }
 
@@ -299,8 +299,15 @@ function posterControls(copy) {
 function writeSlide(slide) {
   const copy = byId('copy');
   const heading = element('h2');
-  const [before, highlight, after] = slide.headline.split('*');
-  heading.append(before, element('em',highlight), after || '');
+  if (slide.scene === 'firstPR') {
+    // PR titles can contain literal asterisks, markup and any language.
+    heading.textContent = slide.headline;
+    heading.translate = false;
+    heading.className = 'pr-title';
+  } else {
+    const [before, highlight, after] = slide.headline.split('*');
+    heading.append(before, element('em',highlight), after || '');
+  }
   copy.replaceChildren(
     element('div',slide.label,'eyebrow'),
     heading,
@@ -315,7 +322,11 @@ function writeSlide(slide) {
     }
     copy.append(stats);
   }
-  if (slide.detail) copy.append(element('p',slide.detail,'detail'));
+  if (slide.detail) {
+    const detail = element('p',slide.detail,'detail');
+    if (slide.scene === 'journey' && !data.community) detail.translate = false;
+    copy.append(detail);
+  }
   if (slide.scene === 'poster') posterControls(copy);
 }
 

@@ -155,6 +155,51 @@ function landing(g, data, time) {
   text(g, data.community ? 'MC' : data.login[0].toUpperCase(), x + 57, y - 24, 54, gold, 'Instrument, serif');
 }
 
+function firstPR(g, data, time) {
+  glow(g, 0, 0, 475, '#5787ce48');
+  circle(g, 0, 0, 402, '#08162b77', '#ffda9877', 2);
+  circle(g, 0, 0, 427, null, '#a1cfff55', 1.5);
+  for (let i = 0; i < 12; i++) {
+    const angle = i * tau / 12 + time * .055;
+    star(g, ...point(427, angle), i % 3 ? 9 : 20, i % 3 ? ice : gold);
+  }
+
+  // Trace the pull request from the main branch back to the merge point.
+  const at = p => [372 * p - 216, -116 + 187 * Math.sin(Math.PI * p) ** 2];
+  const progress = clamp(time / 2.15);
+  g.lineCap = 'round';
+  line(g, [-325, -116], [325, -116], ice + 'a6', 5);
+  g.beginPath();
+  for (let i = 0; i <= 80; i++) g.lineTo(...at(i / 80));
+  g.lineWidth = 7;
+  g.strokeStyle = gold + '44';
+  g.stroke();
+  g.beginPath();
+  for (let i = 0; i <= 80; i++) g.lineTo(...at(progress * i / 80));
+  g.strokeStyle = gold;
+  g.stroke();
+  for (const p of [0, .5, 1]) {
+    const color = progress >= p ? gold : ice;
+    circle(g, ...at(p), 21, '#132542', color, 6);
+  }
+  circle(g, -30, -116, 12, ice);
+  star(g, ...at(progress), 33);
+
+  const merged = ease((time - 2.15) / .65);
+  if (merged) {
+    g.save();
+    g.translate(...at(1));
+    g.scale(merged, merged);
+    circle(g, 0, 0, 93, null, '#ffda9899', 2);
+    moon(g, 75);
+    line(g, [-32, 0], [-8, 24], '#4c351b', 11);
+    line(g, [-8, 24], [34, -26], '#4c351b', 11);
+    star(g, ...point(93, time * .62), 19);
+    g.restore();
+  }
+  text(g, '#' + data.firstPR.number, 0, 230, 126, gold, 'Instrument, serif', 493);
+}
+
 function block(g, x, y, size, color) {
   g.save();
   g.translate(x,y);
@@ -201,13 +246,12 @@ function blocks(g, data, time) {
 }
 
 function dna(g, data, time) {
-  const total = data.reviewer ? data.reviewed : data.merged;
   g.save();
   g.translate(0, -95);
   moon(g, 171);
   let a = -tau / 4;
   data.counts.forEach((n, i) => {
-    const arc = n / total * tau;
+    const arc = n / data.merged * tau;
     if (n) {
       g.beginPath();
       g.arc(0, 0, 251, a, a + Math.max(0, arc - .024) * ease(time - i * .13));
@@ -285,7 +329,7 @@ function review(g, data, time) {
 
 function journey(g, data, time, t) {
   const labels = data.community ? ['RFC', 'PR', t('Review', '评审'), 'v0.3.14'] :
-    ['#' + data.pr, t('Review', '评审'), t('Merge', '合入'), 'v0.3.14'];
+    ['#' + data.firstPR.number, t('Review', '评审'), t('Merge', '合入'), 'v0.3.14'];
   const stops = [[-329,268],[70,139],[-90,-133],[259,-309]];
   const progress = Math.min(3, time * .85);
   for (let i = 1; i < stops.length; i++) {
@@ -406,7 +450,7 @@ function revealCake(g, data, time, t, cake) {
   if (stamp > 0 && stamp < 1) glow(g,0,0,630,'#fff5cf' + Math.round(Math.sin(stamp * Math.PI)*241).toString(16).padStart(2,'0'));
 }
 
-const scenes = { landing, blocks, dna, orbit, network, review, journey, identity, cake: revealCake };
+const scenes = { landing, firstPR, blocks, dna, orbit, network, review, journey, identity, cake: revealCake };
 
 export function animate(canvas, scene, data, cake, t) {
   const g = canvas.getContext('2d');
@@ -624,8 +668,6 @@ export function drawPoster(canvas, data, cake, format, avatar, t) {
     [data.active, t('active months', '活跃月份')],
   ];
   if (data.community) stats[2] = [data.contributors, t('contributors', '贡献者')];
-  else if (data.reviewer) stats[0] = [data.mentees, t('newcomers helped', '帮助新人')];
-  else if (data.first) stats[1] = [data.partners, t('collaborators', '合作伙伴')];
   const baseline = wide ? 708 : 1620;
   const gap = 285;
   stats.forEach(([number,label],i) => {
