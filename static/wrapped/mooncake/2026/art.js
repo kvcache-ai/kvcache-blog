@@ -125,12 +125,12 @@ export function bake(data) {
     }
     text(g, initials, 0, 4, 133, color, 'Instrument, serif', 182);
     text(g, '✦', 0, -75, 36, color);
-    text(g, '2026', 0, 78, 26, color);
     g.restore();
   }
   emboss('#7c3105', 5);
   emboss('#ffdf8a', -4);
   emboss('#d47a17', 0);
+  text(g, '2026', 0, 78, 34, '#622503');
   return cake;
 }
 
@@ -239,7 +239,7 @@ function firstPR(g, data, time) {
     star(g, ...point(93, time * .62), 19);
     g.restore();
   }
-  text(g, '#' + data.firstPR.number, 0, 230, 126, gold, 'Instrument, serif', 493);
+  text(g, '#' + data.firstPR.number, 0, 230, 144, gold, 'Instrument, serif', 493);
 }
 
 function block(g, x, y, size, color) {
@@ -704,26 +704,170 @@ function drawProfile(g, data, avatar, x, y, size, rowWidth, flavor) {
   g.restore();
 }
 
-function drawPosterAwards(g, awards, x, y, t) {
-  const gap = 22;
-  g.font = '33px "DM Sans", sans-serif';
-  const badges = awards.slice(0, 2).map(award => {
-    const name = t(...award.name);
-    return { name, color: award.rarity.color, width: Math.min(425, g.measureText(name).width + 94) };
-  });
-  let left = x - (badges.reduce((total, badge) => total + badge.width, 0) + gap * (badges.length - 1)) / 2;
-  for (const { name, color, width } of badges) {
-    g.beginPath();
-    g.roundRect(left, y - 32, width, 64, 32);
-    g.fillStyle = color + '18';
-    g.fill();
-    g.lineWidth = 2;
-    g.strokeStyle = color + 'a0';
-    g.stroke();
-    star(g, left + 36, y, 15, color);
-    text(g, name, left + width / 2 + 16, y, 33, color, '"DM Sans", sans-serif', width - 94);
-    left += width + gap;
+function drawPosterCake(g, cake, cakeX, cakeY, r) {
+  glow(g,cakeX,cakeY,r*1.36,'#eda24680');
+  circle(g,cakeX,cakeY,r*1.09,null,'#f8d89599',2);
+  for (let i = 0; i < 12; i++) {
+    const [dx,dy] = point(r*1.09,i*tau/12);
+    star(g,cakeX+dx,cakeY+dy, i % 3 ? 8 : 18);
   }
+  g.drawImage(cake,cakeX-r,cakeY-r,r*2,r*2);
+}
+
+const posterMuted = '#c2d2ea';
+const posterRule = '#b6cfff45';
+
+function drawPosterAwards(g, awards, width, t) {
+  if (!awards.length) return;
+  // The full collection stays on the title slide, ordered by rarity.
+  const featured = awards.slice(0, 5);
+  const rows = featured.length > 3 ? 2 : 1;
+  const columns = Math.ceil(featured.length / rows);
+  const gap = 18;
+  const limit = (width - (columns - 1) * gap) / columns;
+  const size = columns === 3 ? 29 : 32;
+  const height = 60;
+  const heading = t('Achievements  ·  ' + awards.length + ' earned', '年度成就  ·  共 ' + awards.length + ' 枚');
+  text(g, heading, width / 2, rows === 1 ? 767 : 745, 29, gold);
+  g.font = size + 'px "DM Sans", sans-serif';
+  const badges = featured.map(award => {
+    const name = t(...award.name);
+    return { name, color: award.rarity.color, width: Math.min(limit, g.measureText(name).width + 68) };
+  });
+  for (let i = 0; i < rows; i++) {
+    const row = badges.slice(i * columns, (i + 1) * columns);
+    const y = 851 + (i - (rows - 1) / 2) * 76;
+    let left = (width - row.reduce((sum, badge) => sum + badge.width, 0) - gap * (row.length - 1)) / 2;
+    for (const badge of row) {
+      const { name, color, width: w } = badge;
+      g.beginPath();
+      g.roundRect(left, y - height / 2, w, height, height / 2);
+      g.fillStyle = color + '18';
+      g.fill();
+      g.lineWidth = 1.5;
+      g.strokeStyle = color + '96';
+      g.stroke();
+      star(g, left + 26, y, 12, color);
+      text(g, name, left + w / 2 + 12, y, size, color, undefined, w - 60);
+      left += w + gap;
+    }
+  }
+}
+
+function drawPosterStats(g, data, width, t) {
+  const rows = [
+    [
+      [data.merged, t('PRs merged', '合入 PR')],
+      [data.reviewed, t('PRs reviewed', '评审 PR')],
+      [data.active, t('Active months', '活跃月份')],
+      [data.partners, t('Collaborators', '合作伙伴')],
+    ],
+    [
+      [data.added, t('Lines added', '新增行数'), '+', '#95ead1'],
+      [data.removed, t('Lines removed', '删减行数'), '−', '#ffb5a8'],
+      [data.issues, t('Issues discussed', '参与讨论的 Issue')],
+      [data.mentees, t('Newcomers helped', '帮助的新人')],
+    ],
+  ];
+  rows.forEach((row, i) => {
+    const visible = row.filter(([n]) => n);
+    if (!visible.length) return;
+    const cell = width / visible.length;
+    const y = i ? 149 : 40;
+    visible.forEach(([n, label, sign = '', color], j) => {
+      const x = (j + .5) * cell;
+      text(g, sign + n.toLocaleString('en-US'), x, y, i ? 54 : 72, color, 'Instrument, serif', cell - 20);
+      text(g, label, x, y + (i ? 44 : 53), 25, posterMuted, undefined, cell - 12);
+    });
+  });
+}
+
+function drawPosterCharts(g, data, width, t) {
+  const column = width / 2 - 42;
+  text(g, t('Mooncake DNA', '技术 DNA'), column / 2, 269, 30, gold);
+  const areas = data.areas.slice(0, 3);
+  const other = data.merged - areas.reduce((sum, [, count]) => sum + count, 0);
+  if (other) areas.push([t('Other', '其他'), other]);
+  let left = 0;
+  for (const [i, [name, count]] of areas.entries()) {
+    const share = count / data.merged;
+    const color = dnaColors[i];
+    g.fillStyle = color;
+    g.fillRect(left, 306, column * share, 14);
+    left += column * share;
+    const y = 400 + (i - (areas.length - 1) / 2) * 35;
+    circle(g, 9, y, 6, color);
+    g.font = '25px "DM Sans", sans-serif';
+    g.textAlign = 'left';
+    g.fillStyle = white;
+    g.fillText(Array.isArray(name) ? t(...name) : name, 28, y, column - 120);
+    g.textAlign = 'right';
+    g.fillStyle = color;
+    g.fillText(share < .005 ? '<1%' : Math.round(share * 100) + '%', column, y);
+  }
+
+  line(g, [width / 2, 258], [width / 2, 467], posterRule, 2);
+  const start = width - column;
+  const step = column / 12;
+  const peak = data.months[data.peak];
+  text(g, t('PRs merged by month', '年度轨道 · 每月合入 PR'), start + column / 2, 269, 30, gold);
+  data.months.forEach((count, i) => {
+    const x = start + (i + .5) * step;
+    const color = i === data.peak ? gold : ice;
+    const h = count ? Math.max(5, count / peak * 98) : 2;
+    g.fillStyle = count ? color : posterRule;
+    g.beginPath();
+    g.roundRect(x - step * .3, 429 - h, step * .6, h, 4);
+    g.fill();
+    if (count) text(g, count, x, 409 - h, 23, color, undefined, step - 3);
+    text(g, t(monthLabels[i][0], i + 1), x, 461, 22, i === data.peak ? gold : posterMuted);
+  });
+}
+
+function drawPosterMilestones(g, data, width, t) {
+  const date = formatDate(data.firstPR.mergedAt, t('en-US', 'zh-CN'), 'medium');
+  const rows = [[t('First merge of 2026', '年度首次合入'), date + '   ·   PR #' + data.firstPR.number]];
+  if (data.releases) {
+    rows.push([t(data.releases + (data.releases === 1 ? ' release' : ' releases'),
+      '参与 ' + data.releases + ' 个正式版'), data.releaseTags.join('   ·   ')]);
+  }
+  if (data.peers.length) {
+    rows.push([t('Zero-copy friendship', '零拷贝的友谊'), data.peers.slice(0, 3).map(name => '@' + name).join('   ·   ')]);
+  }
+  const split = width * .27;
+  rows.forEach(([label, value], i) => {
+    const y = 598 + (i - (rows.length - 1) / 2) * 62;
+    text(g, label, split / 2, y, 27, gold, undefined, split - 46);
+    star(g, split, y, 9);
+    text(g, value, (width + split) / 2, y, 29, white, undefined, width - split - 42);
+  });
+}
+
+function drawPersonalPoster(g, data, cake, wide, avatar, t) {
+  const x = wide ? 372 : 540;
+  const serif = 'Instrument, serif';
+  text(g, '✦    2 0 2 6    ✦', x, 83, 29, gold);
+  text(g, t('Mooncake Wrapped', 'Mooncake 年度回顾'), x, 156, t(78, 65), white, serif, 600);
+  drawPosterCake(g, cake, x, wide ? 492 : 426, wide ? 245 : 192);
+  drawProfile(g, data, avatar, x, wide ? 836 : 712, wide ? 84 : 86, wide ? 600 : 880, t(...data.flavor));
+  text(g, t(...data.mainTitle), x, wide ? 944 : 821, t(79, 61), gold, serif, wide ? 608 : 910);
+
+  // Keep the same reading order beside the mooncake or below it.
+  const width = wide ? 1060 : 932;
+  if (wide) line(g, [715, 83], [715, 994], posterRule, 2);
+  g.save();
+  g.translate(wide ? 785 : 74, wide ? 57 : 882);
+  for (const y of [230, 498, 700]) line(g, [0, y], [width, y], posterRule, 2);
+  drawPosterStats(g, data, width, t);
+  drawPosterCharts(g, data, width, t);
+  drawPosterMilestones(g, data, width, t);
+  drawPosterAwards(g, data.awards, width, t);
+  const footer = ['KVCache.AI'];
+  if (data.percentile < 100) footer.push(t('Top ' + data.percentile + '% by merged PRs', '合入 PR 数前 ' + data.percentile + '%'));
+  const date = formatDate(data.cutoff, t('en-US', 'zh-CN'), 'medium');
+  footer.push(t('Through ' + date, '截至 ' + date));
+  text(g, footer.join('    /    '), width / 2, 954, 23, posterMuted);
+  g.restore();
 }
 
 export function drawPoster(canvas, data, cake, format, avatar, t) {
@@ -732,12 +876,6 @@ export function drawPoster(canvas, data, cake, format, avatar, t) {
   canvas.width = w;
   canvas.height = h;
   const g = canvas.getContext('2d');
-  const x = wide ? 1300 : w / 2;
-  const serif = 'Instrument, serif';
-  const top = wide ? 155 : 145;
-  const r = wide ? 405 : 370;
-  const cakeX = wide ? 504 : x;
-  const cakeY = wide ? 524 : 775;
   g.fillStyle = '#071327';
   g.fillRect(0,0,w,h);
   g.globalAlpha = .23;
@@ -751,35 +889,28 @@ export function drawPoster(canvas, data, cake, format, avatar, t) {
   g.strokeStyle = '#f7d39288';
   g.lineWidth = 2;
   g.strokeRect(32,32,w-64,h-64);
+  if (!data.community) return drawPersonalPoster(g, data, cake, wide, avatar, t);
+
+  const x = wide ? 1300 : w / 2;
+  const serif = 'Instrument, serif';
+  const top = wide ? 155 : 145;
+  const r = wide ? 405 : 370;
+  const cakeX = wide ? 504 : x;
+  const cakeY = wide ? 524 : 775;
   text(g,'✦    2 0 2 6    ✦',x,top,35,gold);
   const headingSize = t(wide ? 111 : 114, wide ? 90 : 100);
   text(g,t('Mooncake Wrapped', 'Mooncake 年度回顾'),x,top + (wide ? 107 : 119),headingSize,white,serif);
-  glow(g,cakeX,cakeY,r*1.36,'#eda24680');
-  circle(g,cakeX,cakeY,r*1.09,null,'#f8d89599',2);
-  for (let i = 0; i < 12; i++) {
-    const [dx,dy] = point(r*1.09,i*tau/12);
-    star(g,cakeX+dx,cakeY+dy, i % 3 ? 8 : 18);
-  }
-  g.drawImage(cake,cakeX-r,cakeY-r,r*2,r*2);
-  const mid = wide ? 407 : 1308;
+  drawPosterCake(g, cake, cakeX, cakeY, r);
   const flavor = t(...data.flavor);
-  if (data.community) {
-    text(g, t('Mooncake community', 'Mooncake 社区') + '  ✦  ' + flavor, x, mid, 43);
-  } else {
-    drawProfile(g, data, avatar, x, mid, wide ? 100 : 122, wide ? 700 : 900, flavor);
-  }
+  text(g, t('Mooncake community', 'Mooncake 社区') + '  ✦  ' + flavor, x, wide ? 407 : 1308, 43);
   const titleSize = t(wide ? 103 : 114, wide ? 75 : 82);
-  const hasAwards = data.awards.length > 0;
-  const titleY = (wide ? 550 : 1465) - (hasAwards ? 15 : 0);
-  text(g, t(...data.mainTitle), x, titleY, titleSize, gold, serif, 870);
-  if (hasAwards) drawPosterAwards(g, data.awards, x, titleY + 105, t);
+  text(g, t(...data.mainTitle), x, wide ? 550 : 1465, titleSize, gold, serif, 870);
   const stats = [
     [data.merged, t('PRs merged', '合入 PR')],
     [data.reviewed, t('PRs reviewed', '评审 PR')],
-    [data.active, t('active months', '活跃月份')],
+    [data.contributors, t('contributors', '贡献者')],
   ];
-  if (data.community) stats[2] = [data.contributors, t('contributors', '贡献者')];
-  const baseline = (wide ? 708 : 1620) + (hasAwards ? 48 : 0);
+  const baseline = wide ? 708 : 1620;
   const gap = 285;
   stats.forEach(([number,label],i) => {
     const cx = x + (i-1) * gap;
@@ -788,7 +919,6 @@ export function drawPoster(canvas, data, cake, format, avatar, t) {
   });
   const bottom = h - (wide ? 125 : 117);
   const footer = ['KVCache.AI'];
-  if (data.percentile < 100) footer.push(t('Top ' + data.percentile + '% by merged PRs', '合入 PR 数前 ' + data.percentile + '%'));
   const date = formatDate(data.cutoff, t('en-US', 'zh-CN'), 'medium');
   footer.push(t('Through ' + date, '截至 ' + date));
   text(g, footer.join('    /    '), x, bottom, 30, '#cfd7e9');

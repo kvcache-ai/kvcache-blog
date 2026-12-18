@@ -516,17 +516,37 @@ html[lang="zh"] #copy p { line-height: 1.8; max-width: 26em }
       linear-gradient(#03091970, transparent 16%, transparent 74%, #020813b3);
   }
 }
+#copy:has(.pr-title) { font-size: clamp(16px, 1.5vw, 24px) }
+#copy:has(.pr-title) .eyebrow { font-size: 1em; letter-spacing: .08em }
+#copy:has(.pr-title) p { font-size: 1.25em; line-height: 1.5 }
+#copy:has(.pr-title) .detail { font-size: 1em; margin-top: .65em }
+#copy:has(.pr-title) .chip { font-size: .9em }
 #copy h2.pr-title, html[lang="zh"] #copy h2.pr-title {
   font-family: Instrument, "Songti SC", "Noto Serif CJK SC", serif;
-  font-size: clamp(30px, min(5.7vw, 9vh), 96px);
+  font-size: clamp(24px, min(3.4vw, 5.5vh), 60px);
   line-height: 1.12;
+  margin-block: .45em;
   letter-spacing: -.015em;
   white-space: pre-wrap;
 }
 @media(max-width: 760px) and (orientation: portrait), (max-aspect-ratio: 4/5) {
+  #story:has(.pr-title) { gap: 6px; padding-block: 4px 10px }
+  #story:has(.pr-title) #scene { width: min(86vw, clamp(26svh, 100svh - 520px, 37svh)) }
+  #copy:has(.pr-title) { font-size: clamp(15px, 4.1vw, 20px) }
+  #copy:has(.pr-title) .recap-links { justify-content: center; margin-top: 12px }
   #copy h2.pr-title, html[lang="zh"] #copy h2.pr-title {
-    font-size: clamp(25px, min(10vw, 5.4svh), 56px);
+    font-size: clamp(21px, min(6.6vw, 3.5svh), 40px);
   }
+}
+@media(max-height: 600px) {
+  #copy:has(.pr-title) p { line-height: 1.3 }
+  #copy:has(.pr-title) .detail { margin-top: .3em }
+  #copy:has(.pr-title) .recap-links { margin-top: 6px }
+  #copy h2.pr-title, html[lang="zh"] #copy h2.pr-title { font-size: 21px; margin-block: .25em }
+}
+@media(max-height: 600px) and (orientation: landscape) {
+  #copy:has(.pr-title) { font-size: 15px }
+  #copy:has(.pr-title) .eyebrow { margin-top: 0 }
 }
 @media(prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important }
