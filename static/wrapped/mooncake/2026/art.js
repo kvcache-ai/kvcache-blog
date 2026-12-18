@@ -600,7 +600,8 @@ export function drawPoster(canvas, data, cake, format, avatar, t) {
   g.lineWidth = 2;
   g.strokeRect(32,32,w-64,h-64);
   text(g,'✦    2 0 2 6    ✦',x,top,35,gold);
-  text(g,'Mooncake Wrapped',x,top + (wide ? 107 : 119),wide ? 111 : 114,white,serif);
+  const headingSize = t(wide ? 111 : 114, wide ? 90 : 100);
+  text(g,t('Mooncake Wrapped', 'Mooncake 年度回顾'),x,top + (wide ? 107 : 119),headingSize,white,serif);
   glow(g,cakeX,cakeY,r*1.36,'#eda24680');
   circle(g,cakeX,cakeY,r*1.09,null,'#f8d89599',2);
   for (let i = 0; i < 12; i++) {

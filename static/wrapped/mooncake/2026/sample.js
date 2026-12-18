@@ -232,7 +232,7 @@ export function chapters(data, t) {
     community
       ? t('This mooncake bears the seal of the Mooncake community.', '这枚月饼中央，刻着 Mooncake 社区的共同印记。')
       : t('Baked for @' + login + ', with your own seal at the center.', '这枚月饼中央，刻着 @' + login + ' 的专属印记。'));
-  add('poster',t('Mooncake Wrapped 2026','Mooncake Wrapped 2026'),t('Take it *home.*','收下这枚*月饼*'),
+  add('poster',t('Mooncake Wrapped 2026','2026 · Mooncake 年度回顾'),t('Take it *home.*','收下这枚*月饼*'),
     t('Choose a shape and save your keepsake.', '选择海报尺寸，保存这份年度纪念。'));
   return result;
 }
