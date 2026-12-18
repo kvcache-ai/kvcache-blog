@@ -517,38 +517,57 @@ function drawAvatar(g, avatar, seed, x, y, size) {
 
 const githubMark = new Path2D(document.querySelector('#github-mark path').getAttribute('d'));
 
-function drawProfile(g, data, avatar, x, y, size) {
+function drawProfile(g, data, avatar, x, y, size, rowWidth, flavor) {
   const login = '@' + data.login;
   const nameSize = Math.round(size * .45);
   const handleSize = Math.round(size * .31);
   const nameFont = '600 ' + nameSize + 'px "DM Sans", sans-serif';
   const handleFont = handleSize + 'px "DM Sans", sans-serif';
+  const flavorFont = '500 ' + Math.round(size * .32) + 'px "DM Sans", sans-serif';
   const gap = size * .25;
   const iconWidth = handleSize * 1.3;
   g.save();
+  g.font = flavorFont;
+  const flavorWidth = Math.min(g.measureText(flavor).width, rowWidth * .4);
+  const divider = size * .72;
+  const maxWidth = rowWidth - size - gap;
+  const nameLimit = maxWidth - divider - flavorWidth;
   g.font = nameFont;
-  const maxWidth = 850 - size - gap;
   let name = data.name;
-  if (g.measureText(name).width > maxWidth) {
-    while (g.measureText(name + '…').width > maxWidth) name = name.slice(0, -1);
+  if (g.measureText(name).width > nameLimit) {
+    while (g.measureText(name + '…').width > nameLimit) name = name.slice(0, -1);
     name += '…';
   }
   const nameWidth = g.measureText(name).width;
   g.font = handleFont;
   const handleWidth = iconWidth + g.measureText(login).width;
-  const width = Math.min(maxWidth, Math.max(nameWidth, handleWidth));
+  // For long handles, keep the flavor next to the name and use the full second line.
+  const longHandle = handleWidth > nameLimit;
+  const column = longHandle ? nameWidth : Math.max(nameWidth, handleWidth);
+  const width = Math.min(maxWidth, Math.max(handleWidth, column + divider + flavorWidth));
   const left = x - (size + gap + width) / 2;
   drawAvatar(g, avatar, data.seed, left + size / 2, y, size);
   g.translate(left + size + gap, y);
+  const markX = column + divider / 2;
+  const flavorY = longHandle ? -size * .21 : 0;
+  if (!longHandle) {
+    for (const side of [-1, 1]) {
+      line(g, [markX, side * size * .16], [markX, side * size * .39], '#ffda9880', 2);
+    }
+  }
+  star(g, markX, flavorY, size * .1);
   g.textAlign = 'left';
   g.textBaseline = 'middle';
+  g.font = flavorFont;
+  g.fillStyle = gold;
+  g.fillText(flavor, column + divider, flavorY, flavorWidth);
   g.font = nameFont;
   g.fillStyle = white;
   g.fillText(name, 0, -size * .21);
   g.font = handleFont;
   g.fillStyle = '#d4e2f8';
   g.translate(0, size * .26);
-  g.fillText(login, iconWidth, 0, width - iconWidth);
+  g.fillText(login, iconWidth, 0, (longHandle ? width : column) - iconWidth);
   g.translate(0, -handleSize / 2);
   g.scale(handleSize / 24, handleSize / 24);
   g.fill(githubMark);
@@ -591,10 +610,11 @@ export function drawPoster(canvas, data, cake, format, avatar, t) {
   }
   g.drawImage(cake,cakeX-r,cakeY-r,r*2,r*2);
   const mid = tall ? 1308 : wide ? 407 : 721;
+  const flavor = t(...data.flavor);
   if (data.community) {
-    text(g, t('Mooncake community', 'Mooncake 社区'), x, mid, tall || wide ? 46 : 33);
+    text(g, t('Mooncake community', 'Mooncake 社区') + '  ✦  ' + flavor, x, mid, tall || wide ? 43 : 33);
   } else {
-    drawProfile(g, data, avatar, x, mid, tall ? 122 : wide ? 112 : 82);
+    drawProfile(g, data, avatar, x, mid, tall ? 122 : wide ? 100 : 82, wide ? 700 : 900, flavor);
   }
   const titleSize = t(tall ? 114 : wide ? 103 : 74, tall ? 82 : wide ? 75 : 52);
   text(g, t(...data.titles[0]), x, tall ? 1465 : wide ? 550 : 821, titleSize, gold, serif, 870);

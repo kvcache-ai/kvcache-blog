@@ -5,7 +5,6 @@ const byId = id => document.getElementById(id);
 const handle = byId('handle');
 const choices = byId('choices');
 const sound = byId('sound');
-const flavors = byId('flavors');
 const motion = matchMedia('(prefers-reduced-motion: reduce)');
 const url = new URL(location.href);
 let language = url.searchParams.get('lang') === 'zh' ? 'zh' : 'en';
@@ -49,7 +48,7 @@ function translate() {
   byId('home').ariaLabel = t('Start over', '返回首页');
   byId('prev').ariaLabel = t('Previous chapter', '上一章');
   byId('progress').ariaLabel = t('Chapters', '章节');
-  for (const close of document.querySelectorAll('dialog form button')) close.ariaLabel = t('Close', '关闭');
+  byId('notes').querySelector('button').ariaLabel = t('Close', '关闭');
   handle.placeholder = handle.ariaLabel = t('GitHub username', 'GitHub 用户名');
   byId('profiles').replaceChildren(...profiles.map(profileButton));
   setSound(soundEnabled);
@@ -270,7 +269,7 @@ function posterControls(copy) {
   const formats = element('div', undefined, 'actions');
   const poster = byId('poster');
   const owner = data.community ? t('the Mooncake community', 'Mooncake 社区') : data.name + ' (@' + data.login + ')';
-  poster.ariaLabel = t('Mooncake Wrapped 2026 poster for ' + owner, owner + ' 的 Mooncake 2026 年度海报');
+  poster.ariaLabel = t('Mooncake Wrapped 2026 poster for ' + owner, owner + ' 的 Mooncake 2026 年度海报') + ' · ' + t(...data.flavor);
   function choose(shape) {
     format = shape;
     for (const node of formats.children) node.setAttribute('aria-pressed',String(node.textContent === shape));
@@ -295,24 +294,6 @@ function posterControls(copy) {
   copy.append(formats, actions);
 }
 
-function showFlavors() {
-  const rule = data.reviewer
-    ? t('Each PR you reviewed counts once toward its primary directory.', '你评审过的每个 PR 只计入一个主目录。')
-    : t('Each PR you merged counts once toward its primary directory.', '你合入的每个 PR 只计入一个主目录。');
-  byId('flavor-rule').textContent = rule + t(' The top directory picks your flavor. Ties go by directory name.',
-    '排名第一的目录决定口味，数量相同时按目录名排序。');
-  byId('directory-ranking').replaceChildren(...data.ranking.map(({ dir, count, flavor }) => {
-    const row = element('tr');
-    row.append(element('th', dir), element('td', count), element('td', t(...flavor)));
-    return row;
-  }));
-  flavors.showModal();
-  flavors.querySelector('.directory-list').scrollTop = 0;
-  clearTimeout(timer);
-}
-
-flavors.addEventListener('close', schedule);
-
 function writeSlide(slide) {
   const copy = byId('copy');
   const heading = element('h2');
@@ -333,9 +314,6 @@ function writeSlide(slide) {
     copy.append(stats);
   }
   if (slide.detail) copy.append(element('p',slide.detail,'detail'));
-  if (slide.scene === 'cake' && !data.community) {
-    copy.append(button(t('Why this flavor? ↗', '查看口味对照表 ↗'), showFlavors, 'text-link flavor-link'));
-  }
   if (slide.scene === 'poster') posterControls(copy);
 }
 
@@ -344,7 +322,7 @@ function schedule() {
   const toggle = byId('toggle');
   toggle.ariaLabel = auto ? t('Pause slideshow','暂停播放') : t('Play slideshow','自动播放');
   toggle.replaceChildren(element('span',undefined,auto ? 'pause' : 'play-icon'));
-  if (auto && !document.hidden && !flavors.open) timer = setTimeout(() => show(index + 1), 8000);
+  if (auto && !document.hidden) timer = setTimeout(() => show(index + 1), 8000);
 }
 
 function show(target) {
@@ -403,7 +381,7 @@ document.addEventListener('visibilitychange', () => {
   if (data) schedule();
 });
 document.addEventListener('keydown', event => {
-  if (!data || flavors.open || event.altKey || event.ctrlKey || event.metaKey) return;
+  if (!data || event.altKey || event.ctrlKey || event.metaKey) return;
   if (event.key === 'ArrowRight') show(index + 1);
   if (event.key === 'ArrowLeft') show(index - 1);
   if (event.key === 'Escape') home();
