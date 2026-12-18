@@ -526,11 +526,12 @@ html[lang="zh"] #copy p { line-height: 1.8; max-width: 26em }
 #copy:has(.pr-title) .detail { font-size: 1em; margin-top: .65em }
 #copy:has(.pr-title) .chip { font-size: .9em }
 #copy h2.pr-title, html[lang="zh"] #copy h2.pr-title {
-  font-family: Instrument, "Songti SC", "Noto Serif CJK SC", serif;
+  font-family: "DM Sans", "Songti SC", "Noto Serif CJK SC", serif;
+  font-weight: 500;
   font-size: clamp(24px, min(3.4vw, 5.5vh), 60px);
-  line-height: 1.12;
+  line-height: 1.2;
   margin-block: .45em;
-  letter-spacing: -.015em;
+  letter-spacing: .01em;
   white-space: pre-wrap;
 }
 @media(max-width: 760px) and (orientation: portrait), (max-aspect-ratio: 4/5) {
