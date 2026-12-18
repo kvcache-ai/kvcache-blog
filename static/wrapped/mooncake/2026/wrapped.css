@@ -146,7 +146,7 @@ input::placeholder { color: #b9c2d2 }
 .primary:hover { background: #ffeabf; color: #21180f; box-shadow: 0 0 30px #ffc05442; transform: translateY(-2px) }
 .arrow { font: 22px/1 Arial, sans-serif }
 .text-link { font-size: 15px; font-weight: 500; min-height: 42px }
-.recap-options { display: flex; flex-wrap: wrap; gap: 0 24px; margin: 13px 0 0 5px; color: #ffe3af }
+.recap-options { display: flex; margin: 13px 0 0 5px; color: #ffe3af }
 .recap-options button:hover { color: white }
 .play-icon { display: grid; place-content: center; width: 21px; height: 21px; border-radius: 50%; border: 1.2px solid }
 .play-icon::after { content: ""; margin-left: 2px; border-left: 6px solid; border-top: 4px solid transparent; border-bottom: 4px solid transparent }
@@ -361,7 +361,7 @@ html[lang="zh"] #copy p { line-height: 1.8; max-width: 26em }
   .search { padding: 6px 6px 6px 15px }
   .search svg { width: 21px }
   .text-link, #about { font-size: 13px }
-  .recap-options { justify-content: center; column-gap: 18px; margin: 8px 0 0 }
+  .recap-options { justify-content: center; margin: 8px 0 0 }
   .recap-options .text-link { gap: 6px }
   footer { justify-content: center; padding: 10px var(--edge) max(12px,env(safe-area-inset-bottom)) }
   .playing #cover { transform: translateX(-65%); opacity: .1 }

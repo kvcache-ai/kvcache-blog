@@ -171,8 +171,7 @@ def build(snapshot):
         "releaseTimeline": release_timeline,
         "ecosystem": [entry for entry in context["ecosystem"] if in_window(entry["date"] + "T00:00:00Z")],
     }
-    featured = max(people.values(), key=lambda person: sum(person["months"]))["login"].lower()
-    return {"cutoff": cutoff, "featured": featured, "community": community}, people
+    return {"cutoff": cutoff, "community": community}, people
 
 
 def main():
