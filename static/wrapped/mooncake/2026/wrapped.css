@@ -171,6 +171,18 @@ dialog form { float: right }
 dialog h2 { font-size: 42px }
 dialog p { margin: 21px 0; color: var(--soft) }
 #profiles { margin: -12px -14px }
+.flavor-link { color: var(--gold); animation-delay: .25s }
+.flavor-link:hover { color: var(--paper) }
+#flavors { width: min(94vw, 550px); padding: clamp(16px, 4vw, 30px) }
+#flavor-rule { margin: 16px 0; font-size: 14px }
+.directory-list { max-height: 53svh; overflow: auto; overscroll-behavior: contain }
+#flavors table { width: 100%; border-spacing: 0; font-size: clamp(12px, 3.3vw, 14px); text-align: left; font-variant-numeric: tabular-nums }
+#flavors th, #flavors td { padding: 10px 6px; border-bottom: 1px solid var(--hairline); font-weight: 400 }
+#flavors thead th { position: sticky; top: 0; color: var(--soft); background: #0c1b32; white-space: nowrap }
+#flavors th:first-child { overflow-wrap: anywhere }
+#flavors tr > :nth-child(2) { text-align: right }
+#flavors tr > :last-child { text-align: right; min-width: 5.5em }
+#flavors tbody tr:first-child { color: var(--gold); background: #ffda9814 }
 #arrival {
   position: fixed; inset: 0; display: grid; gap: 36px; align-content: center; justify-items: center;
   background: #040c1aee; color: var(--gold); font-size: 18px; letter-spacing: .03em; z-index: 10;

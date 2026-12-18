@@ -90,6 +90,21 @@
     <p data-zh="选择一种贡献经历">Try a different perspective</p>
     <div id="profiles"></div>
   </dialog>
+  <dialog id="flavors" aria-labelledby="flavor-title">
+    <form method="dialog"><button class="circle" aria-label="Close">×</button></form>
+    <h2 id="flavor-title" data-zh="口味对照表">Flavor guide</h2>
+    <p id="flavor-rule"></p>
+    <div class="directory-list" tabindex="0" role="region" aria-labelledby="flavor-title">
+      <table>
+        <thead><tr>
+          <th data-zh="一级目录">Directory</th>
+          <th data-zh="PR 数">PRs</th>
+          <th data-zh="口味">Flavor</th>
+        </tr></thead>
+        <tbody id="directory-ranking"></tbody>
+      </table>
+    </div>
+  </dialog>
   <div id="arrival" hidden role="status"><i></i><span></span></div>
   <noscript>Please enable JavaScript to play Mooncake Wrapped.</noscript>
 </body>
