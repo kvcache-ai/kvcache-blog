@@ -66,7 +66,6 @@ function areaName(dir, community = false) {
 }
 
 export const profiles = Object.values(people);
-export const featured = people[recap.featured];
 export const cutoff = recap.cutoff;
 
 export function formatDate(value, language, dateStyle = 'long') {

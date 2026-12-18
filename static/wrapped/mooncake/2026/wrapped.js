@@ -1,4 +1,4 @@
-import { cutoff, featured, formatDate, getRecap, chapters, profiles } from './recap.js';
+import { cutoff, formatDate, getRecap, chapters, profiles } from './recap.js';
 import { ready, sky, animate, bake, loadAvatar, drawPoster, placePlanet } from './art.js';
 
 const byId = id => document.getElementById(id);
@@ -50,7 +50,6 @@ function translate() {
   byId('progress').ariaLabel = t('Chapters', '章节');
   byId('notes').querySelector('button').ariaLabel = t('Close', '关闭');
   handle.placeholder = handle.ariaLabel = t('GitHub username', 'GitHub 用户名');
-  byId('featured-label').textContent = t('Recap for @' + featured.login, '查看 @' + featured.login + ' 的回顾');
   const cutoffDate = formatDate(cutoff, t('en-US', 'zh-CN'), 'medium');
   const snapshot = byId('snapshot-note');
   snapshot.dateTime = cutoff;
@@ -440,7 +439,6 @@ function renderSlide() {
   schedule();
 }
 
-byId('demo').onclick = () => start(featured.login);
 byId('community').onclick = () => start();
 byId('about').onclick = () => byId('notes').showModal();
 byId('language').onclick = () => {
