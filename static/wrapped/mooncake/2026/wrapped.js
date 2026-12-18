@@ -13,7 +13,7 @@ const posterFormats = ['16:9', '9:16'];
 
 let data;
 let cake;
-let avatar;
+let avatarReady;
 let slides = [];
 let index = 0;
 let format;
@@ -212,7 +212,7 @@ async function start(login) {
   try {
     await Promise.all([ready, step(), document.fonts.load('100px Instrument'), document.fonts.load('16px "DM Sans"')]);
     const recap = getRecap(login);
-    [avatar] = await Promise.all([loadAvatar(recap), step()]);
+    avatarReady = recap.community ? null : loadAvatar(recap);
     data = recap;
     format = posterFormats[0];
     cake = bake(data);
@@ -242,7 +242,7 @@ function home() {
   stopAnimation?.();
   data = null;
   cake = null;
-  avatar = null;
+  avatarReady = null;
   slides = [];
   index = 0;
   byId('recap').hidden = true;
@@ -272,6 +272,7 @@ function save(canvas, name, trigger) {
 function posterControls(copy) {
   const formats = element('div', undefined, 'actions');
   const poster = byId('poster');
+  let avatar;
   const owner = data.community ? t('the Mooncake community', 'Mooncake 社区') : data.name + ' (@' + data.login + ')';
   poster.ariaLabel = t('Mooncake Wrapped 2026 poster for ' + owner, owner + ' 的 Mooncake 2026 年度海报') + ' · ' + t(...data.posterFlavor).join(' ');
   function choose(shape) {
@@ -282,8 +283,30 @@ function posterControls(copy) {
   for (const shape of posterFormats) formats.append(button(shape, () => choose(shape)));
   choose(format);
   const actions = element('div', undefined, 'actions');
+  const saveLabel = t('Save poster ↓','下载海报 ↓');
+  const download = button(saveLabel, event => save(poster,format.replace(':','x'),event.currentTarget), 'primary');
+  if (avatarReady) {
+    const request = avatarReady;
+    download.disabled = true;
+    download.textContent = t('Loading avatar…', '加载头像中…');
+    function allowWithoutAvatar() {
+      download.disabled = false;
+      download.textContent = t('Save without avatar ↓', '下载无头像海报 ↓');
+    }
+    // A slow request can still update the poster after download becomes available.
+    const timer = setTimeout(allowWithoutAvatar, 5000);
+    request.then(image => {
+      clearTimeout(timer);
+      if (request !== avatarReady || !download.isConnected) return;
+      if (!image) return allowWithoutAvatar();
+      avatar = image;
+      choose(format);
+      download.disabled = false;
+      download.textContent = saveLabel;
+    });
+  }
   actions.append(
-    button(t('Save poster ↓','下载海报 ↓'), event => save(poster,format.replace(':','x'),event.currentTarget), 'primary'),
+    download,
     button(t('Mooncake PNG ↓','透明月饼 ↓'), event => save(cake,'cake',event.currentTarget)),
     button(t('Copy link','复制链接'), async event => {
       const trigger = event.currentTarget;

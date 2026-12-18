@@ -707,46 +707,30 @@ export function sky(canvas) {
 
 export async function loadAvatar(data) {
   if (!data.avatar) return null;
-  const avatar = new Image();
-  avatar.crossOrigin = 'anonymous';
-  avatar.src = data.avatar;
-  let timer;
-  try {
-    return await Promise.race([
-      avatar.decode().then(() => avatar),
-      new Promise(resolve => { timer = setTimeout(() => resolve(null), 2500); }),
-    ]);
-  } catch {
-    return null;
-  } finally {
-    clearTimeout(timer);
+  const thumbnail = new URL(data.avatar);
+  thumbnail.searchParams.set('s', '192');
+  for (const src of [thumbnail.href, data.avatar]) {
+    const avatar = new Image();
+    avatar.crossOrigin = 'anonymous';
+    avatar.src = src;
+    try {
+      await avatar.decode();
+      return avatar;
+    } catch {
+      // Retry the original GitHub URL if the thumbnail is unavailable.
+    }
   }
+  return null;
 }
 
-function drawAvatar(g, avatar, seed, x, y, size) {
+function drawAvatar(g, avatar, x, y, size) {
   g.save();
   g.translate(x, y);
   const r = size / 2;
   circle(g, 0, 0, r + 5, '#0a152c', gold, 2);
   circle(g, 0, 0, r);
   g.clip();
-  if (avatar) {
-    g.drawImage(avatar, -r, -r, size, size);
-  } else {
-    // A symmetric five-column pattern gives each GitHub handle a stable avatar.
-    g.fillStyle = '#f7f4ff';
-    g.fillRect(-r, -r, size, size);
-    g.fillStyle = 'hsl(' + seed % 360 + ' 52% 43%)';
-    const bits = Math.imul(seed ^ 0x9e3779b9, 0x45d9f3b) | (1 << 6);
-    const cell = Math.floor(size / 7);
-    for (let row = 0; row < 5; row++) {
-      for (let col = -2; col <= 2; col++) {
-        if (bits & (1 << (row * 3 + Math.abs(col)))) {
-          g.fillRect((col - .5) * cell, (row - 2.5) * cell, cell, cell);
-        }
-      }
-    }
-  }
+  g.drawImage(avatar, -r, -r, size, size);
   g.restore();
 }
 
@@ -767,13 +751,13 @@ function drawProfile(g, data, avatar, x, y, size, rowWidth, flavor) {
   const nameFont = '600 ' + nameSize + 'px "DM Sans", sans-serif';
   const handleFont = handleSize + 'px "DM Sans", sans-serif';
   const flavorFont = '500 ' + Math.round(size * .32) + 'px "DM Sans", sans-serif';
-  const gap = size * .25;
+  const avatarWidth = avatar ? size * 1.25 : 0;
   const iconWidth = handleSize * 1.3;
   g.save();
   g.font = flavorFont;
   const flavorWidth = Math.min(Math.max(...flavor.map(label => g.measureText(label).width)), rowWidth * .4);
   const divider = size * .72;
-  const maxWidth = rowWidth - size - gap;
+  const maxWidth = rowWidth - avatarWidth;
   const nameLimit = maxWidth - divider - flavorWidth;
   g.font = nameFont;
   let name = data.name;
@@ -788,9 +772,9 @@ function drawProfile(g, data, avatar, x, y, size, rowWidth, flavor) {
   const longHandle = flavor.length === 1 && handleWidth > nameLimit;
   const column = longHandle ? nameWidth : Math.min(nameLimit, Math.max(nameWidth, handleWidth));
   const width = Math.min(maxWidth, Math.max(handleWidth, column + divider + flavorWidth));
-  const left = x - (size + gap + width) / 2;
-  drawAvatar(g, avatar, data.seed, left + size / 2, y, size);
-  g.translate(left + size + gap, y);
+  const left = x - (avatarWidth + width) / 2;
+  if (avatar) drawAvatar(g, avatar, left + size / 2, y, size);
+  g.translate(left + avatarWidth, y);
   const markX = column + divider / 2;
   const flavorY = longHandle ? -size * .21 : 0;
   if (!longHandle) {
