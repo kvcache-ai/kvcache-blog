@@ -704,6 +704,28 @@ function drawProfile(g, data, avatar, x, y, size, rowWidth, flavor) {
   g.restore();
 }
 
+function drawPosterAwards(g, awards, x, y, t) {
+  const gap = 22;
+  g.font = '33px "DM Sans", sans-serif';
+  const badges = awards.slice(0, 2).map(award => {
+    const name = t(...award.name);
+    return { name, color: award.rarity.color, width: Math.min(425, g.measureText(name).width + 94) };
+  });
+  let left = x - (badges.reduce((total, badge) => total + badge.width, 0) + gap * (badges.length - 1)) / 2;
+  for (const { name, color, width } of badges) {
+    g.beginPath();
+    g.roundRect(left, y - 32, width, 64, 32);
+    g.fillStyle = color + '18';
+    g.fill();
+    g.lineWidth = 2;
+    g.strokeStyle = color + 'a0';
+    g.stroke();
+    star(g, left + 36, y, 15, color);
+    text(g, name, left + width / 2 + 16, y, 33, color, '"DM Sans", sans-serif', width - 94);
+    left += width + gap;
+  }
+}
+
 export function drawPoster(canvas, data, cake, format, avatar, t) {
   const wide = format === '16:9';
   const [w,h] = wide ? [1920,1080] : [1080,1920];
@@ -747,14 +769,17 @@ export function drawPoster(canvas, data, cake, format, avatar, t) {
     drawProfile(g, data, avatar, x, mid, wide ? 100 : 122, wide ? 700 : 900, flavor);
   }
   const titleSize = t(wide ? 103 : 114, wide ? 75 : 82);
-  text(g, t(...data.titles[0]), x, wide ? 550 : 1465, titleSize, gold, serif, 870);
+  const hasAwards = data.awards.length > 0;
+  const titleY = (wide ? 550 : 1465) - (hasAwards ? 15 : 0);
+  text(g, t(...data.mainTitle), x, titleY, titleSize, gold, serif, 870);
+  if (hasAwards) drawPosterAwards(g, data.awards, x, titleY + 105, t);
   const stats = [
     [data.merged, t('PRs merged', '合入 PR')],
     [data.reviewed, t('PRs reviewed', '评审 PR')],
     [data.active, t('active months', '活跃月份')],
   ];
   if (data.community) stats[2] = [data.contributors, t('contributors', '贡献者')];
-  const baseline = wide ? 708 : 1620;
+  const baseline = (wide ? 708 : 1620) + (hasAwards ? 48 : 0);
   const gap = 285;
   stats.forEach(([number,label],i) => {
     const cx = x + (i-1) * gap;

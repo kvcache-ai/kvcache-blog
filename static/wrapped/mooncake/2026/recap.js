@@ -1,4 +1,5 @@
 import { people, recap } from './recap-data.js';
+import { getAwards } from './awards.js';
 
 function hashName(name) {
   let hash = 0;
@@ -81,12 +82,8 @@ export function getRecap(login) {
   const [topDirectory] = data.directories[0] || [];
   const recipe = byDirectory.get(topDirectory) || pineapple;
   const topic = { ...recipe, name: topDirectory && areaName(topDirectory) };
-  const titles = community ? [['One Mooncake', '共建一轮明月']] : [topic.title];
-  if (!community) {
-    if (data.reviewed >= 50 && data.reviewed >= 2 * merged) titles.push(['Human CI', '人形 CI']);
-    if (active === 12) titles.push(['Never Evicted', '永不淘汰']);
-    if (data.mentees >= 10) titles.push(['First Landing Guide', '新人导师']);
-  }
+  const mainTitle = community ? ['One Mooncake', '共建一轮明月'] : topic.title;
+  const awards = community ? [] : getAwards({ ...data, merged, active, topic });
   const areas = data.directories
     .filter(([directory], index) => !community || index < 4 || communityModules.has(directory))
     .map(([directory, count]) => [areaName(directory, community), count]);
@@ -97,7 +94,7 @@ export function getRecap(login) {
     areas.push([['Other', '其他'], rest.reduce((total, [, count]) => total + count, 0)]);
   }
   return {
-    ...data, community, merged, active, topic, areas, titles: titles.slice(0, 3), cutoff,
+    ...data, community, merged, active, topic, areas, mainTitle, awards, cutoff,
     releaseTimeline: recap.community.releaseTimeline,
     seed: hashName(data.login),
     peak: data.months.indexOf(Math.max(...data.months)),
@@ -209,7 +206,7 @@ export function chapters(data, t) {
     const reason = topic.name
       ? t('You merged ' + prCount(data.directories[0][1]) + ' in ' + topic.name + '.', '你的 ' + count(merged) + ' 次合入中，有 ' + count(data.directories[0][1]) + ' 次在 ' + topic.name + '。')
       : t('Your changes landed at the root of the project.', '你的改动落在了项目根目录。');
-    add('identity', t('Your 2026 title', '年度称号'), '*' + title(data.titles[0]) + '*', reason, [], data.titles.slice(1).map(title).join('   ✦   '));
+    add('identity', t('Your 2026 title', '年度称号'), '*' + title(data.mainTitle) + '*', reason);
   }
 
   add('cake', t('Fresh from the oven', '新鲜出炉'), '*' + title(data.flavor) + '*',

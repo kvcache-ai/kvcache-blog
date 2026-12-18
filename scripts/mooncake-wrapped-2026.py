@@ -44,6 +44,7 @@ def build(snapshot):
     manifest = json.loads((snapshot / "manifest.json").read_text(encoding="utf-8"))
     context = json.loads((snapshot / "recap-context.json").read_text(encoding="utf-8"))
     start = manifest["startInclusiveUtc"]
+    prior_year = str(int(start[:4]) - 1)
     cutoff = manifest["cutoffInclusiveUtc"]
     if context["cutoffInclusiveUtc"] != cutoff:
         raise ValueError("Release and historical context uses a different cutoff")
@@ -134,6 +135,7 @@ def build(snapshot):
             -pair[1], accounts[pair[0]]["login"].lower(),
         ))
         tags = {release_for[pr["number"]] for pr in owned if pr["number"] in release_for}
+        carryover = next((pr["number"] for pr in owned if pr["createdAt"][:4] == prior_year), None)
         login = profile["login"]
         people[login.lower()] = {
             "login": login,
@@ -142,6 +144,10 @@ def build(snapshot):
             **activity(owned, primary_directory),
             "firstPR": format_pr(owned[0]),
             "firstSubmitted": format_pr(author_info[account]["firstPr"]),
+            "firstMainMergeThisYear": account in newcomers,
+            "carryoverPR": carryover,
+            "maxNetRemoved": max(0, max(pr["deletions"] - pr["additions"] for pr in owned)),
+            "maxReviewers": max(len(reviewers_of.get(pr["number"], ())) for pr in owned),
             "reviewed": len(reviewed_by[account]),
             "partners": len(peers),
             "peers": [accounts[peer]["login"] for peer, _ in peers[:6]],

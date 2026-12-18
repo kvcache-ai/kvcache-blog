@@ -202,6 +202,39 @@ body.playing { grid-template-rows: auto 1fr }
 #copy p { font-size: clamp(17px,1.45vw,24px); color: #d5ddec; max-width: 35ch; line-height: 1.55; animation-delay: .12s; text-wrap: pretty }
 #copy strong { color: var(--gold); font-weight: 550 }
 #copy .detail { margin-top: 24px; color: var(--soft); font-size: 15px; animation-delay: .19s }
+.awards { margin-top: clamp(16px, 3vh, 32px); font-size: clamp(14px, 1.1vw, 17px) }
+.award-count { display: flex; align-items: center; gap: 14px; font-weight: 600; color: var(--paper) }
+.award-count::after, .award-count::before { content: ""; height: 1px; background: var(--hairline); flex: 1 }
+.award-count::before { display: none }
+.award-list { display: flex; flex-wrap: wrap; gap: 9px; margin: 13px 0 }
+.award {
+  position: relative;
+  border-radius: 99px;
+  padding: .43em .95em;
+  gap: .44em;
+  font-weight: 550;
+  color: var(--tint);
+  border: 1px solid color-mix(in srgb, var(--tint) 42%, transparent);
+  background: color-mix(in srgb, var(--tint) 7%, #091529);
+}
+.award::before { content: "✦"; font-size: .94em }
+.award[data-tier="1"], .award[data-tier="2"] {
+  background: linear-gradient(120deg, color-mix(in srgb, var(--tint) 21%, #091529), #0b1629);
+  box-shadow: 0 0 14px color-mix(in srgb, var(--tint) 10%, transparent);
+}
+.award[data-tier="2"]::after {
+  content: ""; position: absolute; inset: 0; border-radius: inherit;
+  background: linear-gradient(115deg, transparent 42%, #ffebbb29, transparent 58%) 100% / 300% 100%;
+  animation: glint 6s ease-in-out infinite;
+}
+@keyframes glint { 0%, 65% { background-position: 100% } 100% { background-position: 0 } }
+.award[aria-pressed="true"], .award:hover {
+  color: var(--tint);
+  border-color: currentColor;
+  box-shadow: inset 0 0 14px color-mix(in srgb, var(--tint) 22%, transparent);
+}
+.award-detail { min-height: 3.2em; color: var(--soft); line-height: 1.6; text-wrap: pretty }
+.award-detail b { color: var(--tint); margin-inline-end: .8em }
 .metrics { display: flex; gap: 3vw; margin-top: 30px; animation-delay: .21s }
 .metrics span { display: block; font-size: 14px; color: var(--soft) }
 .metrics b { display: block; font: normal clamp(32px,3.6vw,58px)/1.12 Instrument,serif; color: var(--gold); margin-bottom: 6px }
@@ -348,6 +381,13 @@ html[lang="zh"] #copy p { line-height: 1.8; max-width: 26em }
   #copy .eyebrow::before { font-size: 15px }
   #copy p { margin-inline: auto; font-size: clamp(15px, 3.9vw, 19px); max-width: 38ch }
   #copy .detail { font-size: 14px; margin-top: 13px }
+  #story:has(.awards) { gap: 4px }
+  #story:has(.awards) #scene { width: min(68vw, 32svh) }
+  #story:has(.award:nth-child(6)) #scene { width: min(56vw, 23svh) }
+  .awards { margin-top: 14px; font-size: 13px }
+  .award-count::before { display: block }
+  .award-list { gap: 7px; margin: 10px auto; justify-content: center }
+  .award { padding: .4em .78em }
   .metrics { justify-content: space-evenly; gap: 20px; margin-top: 16px }
   .metrics b { font-size: 32px; margin-bottom: 2px }
   .metrics span { font-size: 13px }
@@ -405,7 +445,29 @@ html[lang="zh"] #copy p { line-height: 1.8; max-width: 26em }
   #position { top: 40px; font-size: 12px }
   #recap { padding-bottom: 10px }
 }
+@media(max-height: 740px) {
+  .awards { font-size: 13px; margin-top: 10px }
+  .award-list { gap: 6px; margin: 8px 0; max-height: 27svh; overflow-y: auto; scrollbar-width: thin }
+  .award { padding: .35em .7em }
+  .award:focus-visible { outline-offset: -2px }
+  #story:has(.awards) { padding-block: 0 6px }
+  #story:has(.awards) #copy h2 { margin-block: .18em }
+}
+@media(max-height: 740px) and (orientation: portrait) {
+  #story:has(.award:nth-child(6)) #scene { width: 19svh }
+}
+@media(max-height: 620px) and (orientation: portrait) {
+  .award-list { max-height: 106px }
+}
+@media(max-height: 700px) and (orientation: landscape) {
+  #story:has(.awards) #copy h2 { font-size: min(5.5vw, 8vh) }
+  #story:has(.awards) #copy p { font-size: 14px; line-height: 1.4; max-width: none }
+}
 @media(max-height: 600px) and (orientation: landscape) {
+  .awards { font-size: 12px; margin-top: 6px }
+  .award-list { margin: 5px 0; max-height: max(60px, 100svh - 295px); justify-content: start }
+  .award-count::before { display: none }
+  .award { padding: .28em .7em }
   header, footer, .playing header { padding-block: 3px }
   .snapshot-note { position: static; font-size: 12px; white-space: normal }
   #landing { width: 46%; margin: 8px 0 8px var(--edge); text-align: left; display: block }
@@ -425,6 +487,8 @@ html[lang="zh"] #copy p { line-height: 1.8; max-width: 26em }
   #story:has(.release-track) .recap-links { margin-inline: 0; justify-content: flex-start }
   #recap { padding-block: 0 12px }
   .actions, .metrics, #copy .eyebrow { justify-content: flex-start; margin-top: 8px }
+  #story:has(.awards) { padding: 0 }
+  #copy:has(.awards) .eyebrow { margin-top: 0 }
   #copy .primary, #copy .chip { min-height: 36px; font-size: 12px; padding: 6px 12px }
 }
 @media(min-aspect-ratio: 19/10) {

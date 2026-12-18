@@ -307,6 +307,41 @@ function externalLink(label, url, className) {
   return link;
 }
 
+function awardPanel(awards) {
+  const panel = element('section', undefined, 'awards');
+  const count = awards.length;
+  const label = t(count + (count === 1 ? ' extra title' : ' extra titles'), '已解锁 ' + count + ' 个额外称号');
+  const list = element('div', undefined, 'award-list');
+  const detail = element('div', undefined, 'award-detail');
+  detail.setAttribute('aria-live', 'polite');
+  panel.append(element('div', label, 'award-count'), list, detail);
+  let current;
+  for (const award of awards) {
+    const name = t(...award.name);
+    const rarity = t(...award.rarity.name);
+    const description = t(...award.detail);
+    const badge = button(name, select, 'award');
+    badge.dataset.tier = award.tier;
+    badge.style.setProperty('--tint', award.rarity.color);
+    badge.ariaLabel = name + ' · ' + rarity;
+    badge.setAttribute('aria-description', description);
+    badge.setAttribute('aria-pressed', 'false');
+    function select() {
+      if (current === badge) return;
+      current?.setAttribute('aria-pressed', 'false');
+      current = badge;
+      badge.setAttribute('aria-pressed', 'true');
+      detail.style.setProperty('--tint', award.rarity.color);
+      detail.replaceChildren(element('b', rarity), description);
+    }
+    badge.addEventListener('mouseenter', select);
+    badge.addEventListener('focus', select);
+    list.append(badge);
+    if (!current) select();
+  }
+  return panel;
+}
+
 function writeSlide(slide) {
   const copy = byId('copy');
   const heading = element('h2');
@@ -334,6 +369,7 @@ function writeSlide(slide) {
     copy.append(stats);
   }
   if (slide.detail) copy.append(element('p',slide.detail,'detail'));
+  if (slide.scene === 'identity' && data.awards.length) copy.append(awardPanel(data.awards));
   byId('art').querySelector('.scene-links')?.remove();
   if (slide.scene === 'journey') {
     const track = element('div', undefined, 'scene-links release-track');
