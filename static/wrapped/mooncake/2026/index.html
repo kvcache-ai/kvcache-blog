@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#060f21">
+  <meta name="robots" content="noindex">
+  <link rel="icon" type="image/webp" href="./media/pastry.webp">
+  <title>Mooncake Wrapped 2026 · KVCache.AI</title>
+  <meta name="description" content="Explore Mooncake’s 2026 community recap and bake a mooncake from your GitHub contributions.">
+  <link rel="preload" as="image" href="./media/moon.webp">
+  <link rel="preload" as="font" type="font/woff2" crossorigin href="./media/serif.woff2">
+  <link rel="stylesheet" href="./wrapped.css">
+  <script type="module" src="./wrapped.js"></script>
+</head>
+<body>
+  <div class="universe" aria-hidden="true">
+    <div id="cover"></div>
+    <canvas id="stars"></canvas>
+  </div>
+  <header>
+    <a class="brand" href="/" aria-label="KVCache.AI">
+      <svg viewBox="0 0 46 42" fill="currentColor" aria-hidden="true">
+        <path d="M32 6A17 17 0 1 0 39 26 15 15 0 0 1 32 6Z"/>
+        <ellipse cx="22" cy="22" rx="23" ry="5" transform="rotate(-30 22 22)" fill="none" stroke="currentColor" stroke-width="1.45"/>
+        <path d="m36 1 1.5 5L42 8l-4.5 1.4L36 14l-1.5-4.6L30 8l4.5-2z"/>
+      </svg>
+      KVCache.AI
+    </a>
+    <div class="settings">
+      <button id="home" aria-label="Start over" hidden><span aria-hidden="true">←</span> <span data-zh="返回首页">Start over</span></button>
+      <button id="sound" aria-pressed="true" aria-label="Sound on">
+        <span class="waves" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
+        <span id="sound-text">Sound on</span>
+      </button>
+      <span class="divider" aria-hidden="true"></span>
+      <button id="language" aria-label="切换到中文"><span lang="en">EN</span><span class="slash">/</span><span lang="zh">中文</span></button>
+    </div>
+  </header>
+  <main>
+    <section id="landing" aria-labelledby="title">
+      <div class="year"><i></i>2026<i></i></div>
+      <h1 id="title">Mooncake <em>Wrapped<span class="sparkles" aria-hidden="true"><b></b><b></b><b></b></span></em></h1>
+      <p class="intro" data-zh="回顾你和 Mooncake 社区一起走过的这一年。">Your year in the Mooncake community.</p>
+      <form id="lookup" autocomplete="off">
+        <div class="search">
+          <svg id="github-mark" viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path d="M12 .7A11.6 11.6 0 0 0 8.33 23.3c.58.11.79-.25.79-.56v-2.16c-3.23.7-3.91-1.37-3.91-1.37-.53-1.35-1.29-1.71-1.29-1.71-1.05-.73.08-.71.08-.71 1.17.08 1.78 1.2 1.78 1.2 1.03 1.77 2.71 1.26 3.37.96.1-.75.41-1.26.74-1.55-2.58-.29-5.29-1.29-5.29-5.74 0-1.27.45-2.31 1.2-3.12-.12-.3-.52-1.48.11-3.08 0 0 .98-.31 3.2 1.19a11.2 11.2 0 0 1 5.82 0c2.22-1.5 3.19-1.19 3.19-1.19.64 1.6.24 2.78.12 3.08a4.5 4.5 0 0 1 1.19 3.12c0 4.46-2.71 5.44-5.3 5.73.42.36.79 1.07.79 2.16v3.19c0 .31.21.68.8.56A11.6 11.6 0 0 0 12 .7Z"/></svg>
+          <input id="handle" autocapitalize="none" spellcheck="false" maxlength="40" placeholder="GitHub username" aria-label="GitHub username" role="combobox" aria-expanded="false" aria-controls="choices" aria-autocomplete="list">
+          <button class="primary" type="submit"><span data-zh="开启回顾">Unwrap</span><span class="arrow" aria-hidden="true">→</span></button>
+        </div>
+        <div id="choices" role="listbox" hidden></div>
+        <div id="error" role="alert"></div>
+      </form>
+      <div class="recap-options">
+        <button id="community" class="text-link">
+          <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true">
+            <circle cx="9" cy="8" r="3.5"/><path d="M2 20v-1a6 5 0 0 1 6-5h2a6 5 0 0 1 6 5v1M16 5a3.5 3.5 0 0 1 0 6.5M18 14.5a5 5 0 0 1 4 5"/>
+          </svg>
+          <span data-zh="社区年度回顾">Community recap</span>
+        </button>
+        <button id="demo" class="text-link">
+          <span class="play-icon" aria-hidden="true"></span>
+          <span id="featured-label"></span>
+        </button>
+      </div>
+    </section>
+    <section id="recap" hidden>
+      <div id="progress" role="group" aria-label="Chapters"></div>
+      <div id="story">
+        <div id="copy" aria-live="polite"></div>
+        <div id="art">
+          <canvas id="scene" width="1080" height="1080" aria-hidden="true"></canvas>
+          <canvas id="poster" aria-label="Your Mooncake Wrapped poster" hidden></canvas>
+        </div>
+      </div>
+      <nav id="controls">
+        <button id="prev"><span class="arrow" aria-hidden="true">←</span><span data-zh="上一页">Previous</span></button>
+        <span id="position"></span>
+        <time class="snapshot-note" id="snapshot-note"></time>
+        <button id="toggle"></button>
+        <button class="primary" id="next"></button>
+      </nav>
+    </section>
+  </main>
+  <footer>
+    <button id="about" class="text-link"><span class="info" aria-hidden="true">i</span><span data-zh="数据说明">About the data</span></button>
+  </footer>
+  <dialog id="notes">
+    <form method="dialog"><button class="circle" aria-label="Close">×</button></form>
+    <h2 data-zh="数据说明">About the data</h2>
+    <p><a href="https://github.com/kvcache-ai/Mooncake">kvcache-ai/Mooncake</a> · <time id="snapshot-cutoff"></time></p>
+    <p data-zh="在本次统计期间至少有 1 个 PR 合入 main 的开发者可以查看个人回顾。其余访客会看到社区回顾。">Developers with at least one PR merged into main during the reporting period get a personal recap. Other visitors see the community recap.</p>
+    <p data-zh="评审指标按获得区间内正式评审的已合入 PR 去重。贡献统计排除 GitHub 标记的机器人。发布指标统计主线正式版本，每个 PR 归到首次发布它的版本。">Review metrics count distinct merged PRs with a submitted review during the reporting period. Contribution counts exclude accounts GitHub identifies as bots. Release metrics credit each PR to its first stable mainline release.</p>
+  </dialog>
+  <div id="arrival" hidden role="status"><i></i><span></span></div>
+  <noscript>Please enable JavaScript to play Mooncake Wrapped.</noscript>
+</body>
+</html>
