@@ -6,7 +6,7 @@ import { fileURLToPath } from "node:url";
 import { loadModelsData, selectModels } from "../scripts/lib/kv-cache-lab-traces.mjs";
 
 const require = createRequire(import.meta.url);
-const { calculate, calculateElementsPerSequence, calculatorUrl, formatBytes, modelFamily, modelsForFamily, precisionOptionIdsForModel, readCalculatorSettings, validateCalculatorInputs } = require("../assets/js/kv-cache-calculator.js");
+const { calculate, calculateElementsPerSequence, cacheBreakdown, cacheCapacity, precisionSavings, calculatorUrl, formatBytes, modelFamily, modelsForFamily, precisionOptionIdsForModel, readCalculatorSettings, validateCalculatorInputs } = require("../assets/js/kv-cache-calculator.js");
 
 const bf16 = { precision: "bf16_fp16", indexerPrecision: "bf16_fp16", sequences: 1, tensorParallel: 1 };
 
@@ -23,7 +23,7 @@ function curatedModel(id) {
 
 test("calculator links round-trip model IDs, precision, optional caches and checkpoints", () => {
   const href = "https://example.org/tools/kv-cache-size-calculator/";
-  const base = { tokens: 32768, sequences: 8, precision: "fp8_int8" };
+  const base = { tokens: 32768, sequences: 8, budget: 48, precision: "fp8_int8" };
   for (const settings of [
     { ...base, model: "Qwen/Qwen-Drive-1.0-4B", includeLinearAttentionState: false },
     { ...base, model: "kimi-k3", includeLinearAttentionState: true,
@@ -51,10 +51,57 @@ test("address updates remove stale settings and shared links omit unrelated URL 
 
 test("invalid link parameters cannot override numeric or checkbox defaults", () => {
   for (const value of ["", "-1", "0", "1.5", "9007199254740992", "abc"]) {
-    assert.deepEqual(readCalculatorSettings(`?tokens=${value}&sequences=${value}&interval=${value}&linear=unknown`), {});
+    assert.deepEqual(readCalculatorSettings(`?tokens=${value}&sequences=${value}&interval=${value}&budget=${value}&linear=unknown`), {});
   }
   assert.deepEqual(readCalculatorSettings("?draft=true&swa=0&other=ignored"),
     { includeDraftKvCache: true, includeSwaCache: false });
+});
+
+test("Kimi K3 summary separates state and token cache and budgets by unrounded sequence size", () => {
+  const model = curatedModel("kimi-k3");
+  const input = { ...bf16, tokens: 1024, includeLinearAttentionState: true, recurrentStatePrecision: "fp32" };
+  const result = calculate(model, input);
+  const groups = cacheBreakdown(result);
+  assert.deepEqual(groups.map((g) => [g.label, formatBytes(g.bytes), g.percent.toFixed(1), g.hint]), [
+    ["KDA state", "428.55 MiB", "94.1", "One snapshot per sequence"],
+    ["MLA cache", "27 MiB", "5.9", "27 KiB per token"],
+  ]);
+  assert.equal(cacheCapacity(result, 24), 53);
+  const multiple = calculate(model, { ...input, sequences: 54 });
+  assert.equal(cacheCapacity(multiple, 24), 53);
+  assert.equal(cacheCapacity(multiple, 8), 17);
+  assert.equal(cacheCapacity(calculate(model, { ...input, tokens: 1048576 }), 24), 0);
+  const checkpoints = calculate(model, {
+    ...input, kdaCheckpointPolicy: "fixed_interval", kdaCheckpointInterval: 400,
+  });
+  assert.equal(cacheBreakdown(checkpoints)[0].hint, "3 snapshots per sequence");
+});
+
+test("FP8 savings change only KV precision and use the BF16 total as the baseline", () => {
+  const model = curatedModel("kimi-k3");
+  const input = { ...bf16, tokens: 1024, sequences: 3, includeLinearAttentionState: true, recurrentStatePrecision: "fp32" };
+  const savings = precisionSavings(model, input, {}, calculate(model, input));
+  assert.equal(formatBytes(savings.bytes), "40.5 MiB");
+  assert.equal(savings.percent.toFixed(1), "3.0");
+  const fp8 = { ...input, precision: "fp8_int8" };
+  assert.deepEqual(precisionSavings(model, fp8, {}, calculate(model, fp8)), {
+    ...savings, label: "Saved vs. BF16",
+  });
+  const fixed = curatedModel("deepseek-v4.1-flash");
+  assert.equal(precisionSavings(fixed, input, {}, calculate(fixed, input)), null);
+});
+
+test("GLM summary combines indexer scales and counts the index tail only for partial pools", () => {
+  const model = curatedModel("glm-5.3-flash");
+  for (const tokens of [1024, 1025]) {
+    const input = { ...bf16, tokens, indexerPrecision: "fp8_int8", includeLinearAttentionState: true };
+    const result = calculate(model, input);
+    const groups = cacheBreakdown(result);
+    assert.equal(groups.reduce((sum, group) => sum + group.bytes, 0), result.totalBytes);
+    assert.equal(formatBytes(groups.find((g) => g.label === "Indexer cache").bytes), "363 KiB");
+    assert.equal(groups.some((g) => g.label === "Index tail cache"), tokens === 1025);
+    assert.equal(precisionSavings(model, input, {}, result).bytes, result.kvBytes / 2);
+  }
 });
 
 test("calculator form rejects invalid quantities and fixed checkpoint intervals", () => {

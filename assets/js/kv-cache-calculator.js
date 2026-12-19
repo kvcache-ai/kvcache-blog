@@ -924,6 +924,8 @@
         note: includeLinearAttentionState
           ? `Includes the 24-layer token-addressable MLA latent cache and retained BF16-convolution/${recurrentPrecisionLabel}-recurrent KDA checkpoints. Active, ping-pong, and speculative runtime buffers are excluded.`
           : "Includes the 24-layer token-addressable MLA latent cache. The 69 KDA layers' sequence-level state is excluded.",
+        checkpointCount: kdaCheckpointCount,
+        checkpointInterval: kdaCheckpointInterval,
         byteGroups,
         components: [
           ["Main layers", layers],
@@ -1265,6 +1267,8 @@
           (includeLinearAttentionState
             ? `Includes retained checkpoints for ${kdaLayers} KDA layers, with ${convBytesPerElement}-byte convolution and ${recurrentBytesPerElement}-byte recurrent elements. `
             : `The ${kdaLayers} KDA layers' sequence-level state is excluded. `),
+        checkpointCount: kdaCheckpointCount,
+        checkpointInterval: kdaCheckpointInterval,
         byteGroups,
         components: [
           ["Main layers", layers, "Main transformer layers, including DSA/MLA full-attention and KDA linear-attention layers."],
@@ -1528,6 +1532,8 @@
         note: includeSconvState
           ? `Includes reusable text-generation KV and logical ${sconvPrecisionName} SConv checkpoints. vLLM page padding, active/ping-pong/speculative buffers, and vision/audio encoder activations are excluded.`
           : "Includes reusable text-generation KV only. SConv state required for exact prefix continuation is excluded.",
+        checkpointCount: sconvCheckpointCount,
+        checkpointInterval: sconvCheckpointInterval,
         byteGroups,
         components: [
           ["Main layers", layers],
@@ -1732,6 +1738,8 @@
           "full_kv_bytes = tokens * sequences * full_attention_layers * 2 * num_key_value_heads * head_dim * kv_precision_bytes\nqsa_indexer_bytes = floor(tokens / indexer_compress_ratio) * sequences * full_attention_layers * indexer_kv_heads * indexer_head_dim * indexer_precision_bytes\noptional_checkpoint_bytes = checkpoint_count * (gdn_state_bytes + qsa_pending_state_bytes + ple_continuation_bytes)\ntotal_bytes = full_kv_bytes + qsa_indexer_bytes + optional_checkpoint_bytes",
         formulaRows,
         note: "Logical payload only. The state option adds one complete prefix snapshot containing GDN state, the full four-slot QSA ring per indexer layer, and PLE history. SGLang preallocates runtime pools and replicates QSA indexer state across TP ranks; runtime slots, page padding, TP placement, PLE embedding weights, MTP cache, and workspaces are excluded.",
+        checkpointCount,
+        checkpointInterval,
         byteGroups,
         components: [
           ["Main layers", layers],
@@ -1860,6 +1868,8 @@
         note: includeLinearAttentionState
           ? "Includes retained Qwen3.5/3.6/3.8 Gated DeltaNet checkpoints. Active, ping-pong, and speculative runtime buffers are excluded."
           : "Qwen3.5/3.6/3.8 linear-attention recurrent/conv state is not ordinary per-token KV and is excluded. Enable the linear-attention state option to include retained checkpoints.",
+        checkpointCount: linearCheckpointCount,
+        checkpointInterval: linearCheckpointInterval,
         byteGroups,
         components: [
           ["Main layers", layers],
@@ -2654,68 +2664,127 @@
     help.dataset.kvTooltip = description;
   }
 
-  function renderMetricCard(label, value) {
-    const item = document.createElement("div");
-    const key = document.createElement("span");
-    key.textContent = label;
-    const val = document.createElement("strong");
-    val.textContent = value;
-    item.append(key, val);
-    return item;
+  function cacheCapacity(result, budgetGiB) {
+    return result.bytesPerSequence > 0
+      ? Math.floor(budgetGiB * BYTES_PER_GIB / result.bytesPerSequence)
+      : null;
   }
 
-  function renderMetrics(root, result) {
-    const list = root.querySelector("[data-kv-metrics]");
-    if (!list) return;
-    list.innerHTML = "";
+  function precisionSavings(model, input, options, result) {
+    const isBf16 = input.precision === "bf16_fp16";
+    if ((!isBf16 && input.precision !== "fp8_int8") || fixedKvPrecisionId(model)) return null;
+    const precision = isBf16 ? "fp8_int8" : "bf16_fp16";
+    if (!precisionOptionsForModel(options, model)[precision]) return null;
+    // Only change KV precision. Indexer and checkpoint storage have their own settings.
+    const other = calculate(model, { ...input, precision }, options);
+    const baseline = isBf16 ? result : other;
+    const bytes = baseline.totalBytes - (isBf16 ? other : result).totalBytes;
+    if (bytes <= 0) return null;
+    return {
+      label: isBf16 ? "Potential savings with FP8" : "Saved vs. BF16",
+      bytes,
+      percent: 100 * bytes / baseline.totalBytes,
+    };
+  }
 
-    const metrics = [];
-    if (result.elementPlan.showCacheGroups) {
-      result.cacheGroups.forEach((group) => {
-        metrics.push([`${group.label} size`, formatBytes(group.bytes)]);
-      });
-    } else if (result.indexerPrecisionLabel) {
-      metrics.push([
-        "KV cache size",
-        formatBytes(result.kvBytes),
-      ]);
-      metrics.push([
-        "Indexer cache size",
-        formatBytes(result.indexerBytes),
-      ]);
-      result.cacheGroups
-        .filter((group) =>
-          (group.role === "linear_state" || group.role === "sconv_state") ||
-          group.role === "index_tail"
-        )
-        .forEach((group) => {
-          metrics.push([
-            `${group.label} size`,
-            formatBytes(group.bytes),
-          ]);
-        });
-    } else if (result.cacheGroups.length > 1) {
-      result.cacheGroups.forEach((group) => {
-        metrics.push([
-          `${group.label} size`,
-          formatBytes(group.bytes),
-        ]);
-      });
-    }
-    metrics.push([
-      "Average cache size per token",
-      formatBytes(result.bytesPerToken),
-    ]);
-    if (Number.isFinite(result.hitRateBytesPerToken)) {
-      metrics.push([
-        "Reusable MLA per token",
-        formatBytes(result.hitRateBytesPerToken),
-      ]);
-    }
+  function formatPercent(percent) {
+    if (percent > 0 && percent < 0.05) return "<0.1%";
+    if (percent < 100 && percent >= 99.95) return ">99.9%";
+    return percent.toFixed(1) + "%";
+  }
 
-    metrics.forEach(([label, value]) => {
-      list.appendChild(renderMetricCard(label, value));
+  function cacheBreakdown(result) {
+    const isState = (group) => group.role === "linear_state" || group.role === "sconv_state";
+    // Keep the indexer's quantization scales in its total, as in the original metrics.
+    const groups = [];
+    for (const group of result.cacheGroups) {
+      if (group.role !== "indexer") {
+        groups.push(group);
+      } else if (!groups.some((item) => item.role === "indexer")) {
+        groups.push({ role: "indexer", label: "Indexer cache", bytes: result.indexerBytes });
+      }
+    }
+    // Keep state first even when a longer sequence makes the token cache larger.
+    groups.sort((a, b) => Number(isState(b)) - Number(isState(a)));
+    return groups.map((group) => {
+      const { bytes } = group;
+      let label = group.label;
+      if (label === "MLA latent KV cache") label = "MLA cache";
+      if (label === "KDA checkpoint state") label = "KDA state";
+      let hint;
+      if (isState(group)) {
+        const count = result.elementPlan.checkpointCount;
+        hint = count === 1 ? "One snapshot per sequence" : `${formatNumber(count, 0)} snapshots per sequence`;
+      } else if (group.role === "index_tail") {
+        hint = "Partial index pool per sequence";
+      } else {
+        hint = `${formatBytes(bytes / result.totalCachedTokens)} per token`;
+      }
+      return { label, bytes, hint, percent: result.totalBytes ? 100 * bytes / result.totalBytes : 0 };
     });
+  }
+
+  function renderMetrics(root, result, budgetGiB, savings) {
+    const strip = root.querySelector("[data-kv-strip]");
+    const list = root.querySelector("[data-kv-metrics]");
+    strip.replaceChildren();
+    list.replaceChildren();
+    const colors = ["#2859bc", "#e87809", "#9254c8", "#008c80", "#ce416d", "#758518"];
+    const state = [];
+    if (result.elementPlan.checkpointCount) {
+      const interval = result.elementPlan.checkpointInterval;
+      if (result.recurrentStatePrecisionLabel) state.push(`${result.recurrentStatePrecisionLabel} recurrent state`);
+      state.push(Number.isFinite(interval) ? `Checkpoint every ${formatNumber(interval, 0)} tokens` : "Prompt-end snapshot");
+    }
+    setText(root, "[data-kv-output='stateSummary']", state.join(" · "));
+    setText(root, "[data-kv-output='totalBinary']", formatBytes(result.totalBytes));
+    setText(root, "[data-kv-output='workload']",
+      `${formatNumber(result.tokens, 0)} ${result.tokens === 1 ? "token" : "tokens"} × ${formatNumber(result.sequences, 0)}`);
+    setText(root, "[data-kv-output='perSequence']", `${formatBytes(result.bytesPerSequence)} / sequence`);
+
+    cacheBreakdown(result).forEach((group, index) => {
+      const color = colors[index % colors.length];
+      const segment = document.createElement("span");
+      segment.style.setProperty("--kv-color", color);
+      segment.style.width = group.percent + "%";
+      strip.appendChild(segment);
+
+      const item = document.createElement("div");
+      item.className = "kv-share";
+      item.style.setProperty("--kv-color", color);
+      const name = document.createElement("span");
+      const hint = document.createElement("small");
+      hint.textContent = group.hint;
+      name.append(group.label, hint);
+      const amount = document.createElement("strong");
+      amount.textContent = formatBytes(group.bytes);
+      const share = document.createElement("span");
+      share.textContent = formatPercent(group.percent);
+      item.append(name, amount, share);
+      list.appendChild(item);
+    });
+
+    const comparison = root.querySelector("[data-kv-output='savings']");
+    comparison.hidden = !savings;
+    comparison.textContent = savings
+      ? `${savings.label} · ${formatBytes(savings.bytes)} (${formatPercent(savings.percent)})` : "";
+
+    const capacity = cacheCapacity(result, budgetGiB);
+    const limit = root.querySelector("[data-kv-output='capacity']");
+    const over = capacity !== null && capacity < result.sequences;
+    limit.dataset.over = String(over);
+    limit.textContent = capacity === null
+      ? "No cache allocated"
+      : `${over ? "Over budget · " : ""}Up to ${formatNumber(capacity, 0)} ${capacity === 1 ? "sequence" : "sequences"}`;
+
+    const metrics = [
+      `${formatBytes(result.totalBytes, { decimal: true })} total`,
+      `${formatBytes(result.bytesPerToken)} average per token`,
+    ];
+    if (Number.isFinite(result.hitRateBytesPerToken)) {
+      metrics.push(`${formatBytes(result.hitRateBytesPerToken)} reusable MLA per token`);
+    }
+    setText(root, "[data-kv-output='otherMetrics']", metrics.join(" · "));
   }
 
   function renderComponents(root, result) {
@@ -3114,6 +3183,7 @@
     model: "model",
     tokens: "tokens",
     sequences: "sequences",
+    budget: "budget",
     precision: "precision",
     indexerPrecision: "indexer",
     includeSwaCache: "swa",
@@ -3130,7 +3200,7 @@
     for (const [field, key] of Object.entries(URL_FIELDS)) {
       const value = params.get(key);
       if (!value) continue;
-      if (["tokens", "sequences", "stateCheckpointInterval"].includes(field)) {
+      if (["tokens", "sequences", "stateCheckpointInterval", "budget"].includes(field)) {
         if (/^\d+$/.test(value) && Number.isSafeInteger(Number(value)) && Number(value) > 0) {
           settings[field] = Number(value);
         }
@@ -3163,7 +3233,7 @@
       if (field === "model" || field === "stateCheckpointInterval") continue;
       if (input.type === "checkbox") {
         if (!input.closest("[hidden]")) input.checked = value;
-      } else if (!input.options || Array.from(input.options).some((option) => option.value === value)) {
+      } else if (!input.options || Array.from(input.options).some((option) => option.value === String(value))) {
         input.value = value;
       }
     }
@@ -3256,6 +3326,7 @@
       modelFamily: root.querySelector("[data-kv-input='modelFamily']"),
       model: root.querySelector("[data-kv-input='model']"),
       tokens: root.querySelector("[data-kv-input='tokens']"),
+      budget: root.querySelector("[data-kv-input='budget']"),
       sequences: root.querySelector("[data-kv-input='sequences']"),
       precision: root.querySelector("[data-kv-input='precision']"),
       indexerPrecision: root.querySelector("[data-kv-input='indexerPrecision']"),
@@ -3304,6 +3375,7 @@
     function update() {
       try {
         const model = selectedModel();
+        setText(root, "[data-kv-output='modelLabel']", model.label);
         syncSwaControl(root, model, false);
         syncRecurrentStatePrecisionControl(root, model);
         syncStateCheckpointControl(root, model);
@@ -3329,40 +3401,36 @@
           setResultStatus(root, "invalid", "Calculation paused. Correct the highlighted inputs to continue.");
           return;
         }
-        const result = calculate(
-          model,
-          {
-            tokens: formInput.tokens,
-            sequences: formInput.sequences,
-            precision: inputValue(inputs.precision, undefined),
-            indexerPrecision: inputValue(inputs.indexerPrecision, undefined),
-            recurrentStatePrecision: inputValue(
-              inputs.recurrentStatePrecision,
-              undefined,
-            ),
-            includeDraftKvCache: checkboxValue(inputs.includeDraftKvCache),
-            includeSwaCache: checkboxValue(inputs.includeSwaCache),
-            includeLinearAttentionState: checkboxValue(inputs.includeLinearAttentionState),
-            includeSconvState: checkboxValue(inputs.includeSconvState),
-            qwenCheckpointPolicy: stateCheckpointPolicy,
-            qwenCheckpointInterval: stateCheckpointInterval,
-            kdaCheckpointPolicy: stateCheckpointPolicy,
-            kdaCheckpointInterval: stateCheckpointInterval,
-            sconvCheckpointPolicy: stateCheckpointPolicy,
-            sconvCheckpointInterval: stateCheckpointInterval,
-            tensorParallel: 1,
-          },
-          {
-            precisionOptions: data.precision_options,
-            indexerPrecisionOptions: data.indexer_precision_options,
-            recurrentStatePrecisionOptions:
-              data.recurrent_state_precision_options,
-          },
-        );
-
-        setText(root, "[data-kv-output='totalBinary']", formatBytes(result.totalBytes));
-        setText(root, "[data-kv-output='totalDecimal']", `= ${formatBytes(result.totalBytes, { decimal: true })}`);
-        renderMetrics(root, result);
+        const calculationInput = {
+          tokens: formInput.tokens,
+          sequences: formInput.sequences,
+          precision: inputValue(inputs.precision, undefined),
+          indexerPrecision: inputValue(inputs.indexerPrecision, undefined),
+          recurrentStatePrecision: inputValue(
+            inputs.recurrentStatePrecision,
+            undefined,
+          ),
+          includeDraftKvCache: checkboxValue(inputs.includeDraftKvCache),
+          includeSwaCache: checkboxValue(inputs.includeSwaCache),
+          includeLinearAttentionState: checkboxValue(inputs.includeLinearAttentionState),
+          includeSconvState: checkboxValue(inputs.includeSconvState),
+          qwenCheckpointPolicy: stateCheckpointPolicy,
+          qwenCheckpointInterval: stateCheckpointInterval,
+          kdaCheckpointPolicy: stateCheckpointPolicy,
+          kdaCheckpointInterval: stateCheckpointInterval,
+          sconvCheckpointPolicy: stateCheckpointPolicy,
+          sconvCheckpointInterval: stateCheckpointInterval,
+          tensorParallel: 1,
+        };
+        const options = {
+          precisionOptions: data.precision_options,
+          indexerPrecisionOptions: data.indexer_precision_options,
+          recurrentStatePrecisionOptions:
+            data.recurrent_state_precision_options,
+        };
+        const result = calculate(model, calculationInput, options);
+        const savings = precisionSavings(model, calculationInput, options, result);
+        renderMetrics(root, result, Number(inputs.budget.value), savings);
         setText(root, "[data-kv-output='formulaLabel']", result.elementPlan.formulaLabel);
         renderFormulaRows(root, result.elementPlan);
         setText(root, "[data-kv-output='cacheNote']", result.elementPlan.note);
@@ -3428,6 +3496,9 @@
     BYTES_PER_GIB,
     calculate,
     calculateElementsPerSequence,
+    cacheBreakdown,
+    cacheCapacity,
+    precisionSavings,
     calculatorUrl,
     expandModelCatalog,
     formatBytes,
