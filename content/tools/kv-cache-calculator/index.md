@@ -8,6 +8,7 @@ seo:
   title: "KV Cache Size Calculator"
 show_date_updated: false
 show_breadcrumb: false
+hide_page_header: true
 hide_date: true
 reading_time: false
 _build:

@@ -3248,9 +3248,16 @@
   function setupCalculatorLink(root, inputs) {
     const button = root.querySelector("[data-kv-copy-link]");
     const label = button.querySelector("span");
+    const defaultLabel = label.textContent;
     const fallback = root.querySelector("[data-kv-link-fallback]");
     let link = "";
     let resetTimer;
+
+    function resetLabel() {
+      clearTimeout(resetTimer);
+      label.textContent = defaultLabel;
+      delete button.dataset.copied;
+    }
 
     button.addEventListener("click", async () => {
       const copiedLink = link;
@@ -3258,9 +3265,10 @@
         await navigator.clipboard.writeText(copiedLink);
         if (link !== copiedLink) return;
         fallback.hidden = true;
+        button.dataset.copied = "true";
         label.textContent = "Copied!";
         clearTimeout(resetTimer);
-        resetTimer = setTimeout(() => { label.textContent = "Copy Link"; }, 2000);
+        resetTimer = setTimeout(resetLabel, 2000);
       } catch {
         if (link !== copiedLink) return;
         const input = fallback.querySelector("input");
@@ -3287,7 +3295,7 @@
         link = nextLink;
         button.disabled = false;
         fallback.hidden = true;
-        label.textContent = "Copy Link";
+        resetLabel();
       }
       if (!updateAddress) return;
       const address = calculatorUrl(location.href, settings);
@@ -3295,7 +3303,7 @@
         try {
           history.replaceState(history.state, "", address);
         } catch {
-          // Embedders may restrict history changes. Copy Link still works.
+          // Embedders may restrict history changes. Share Link still works.
         }
       }
     };

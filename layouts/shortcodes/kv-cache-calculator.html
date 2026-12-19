@@ -4,6 +4,34 @@
 {{ $script := resources.Get "js/kv-cache-calculator.js" | minify | fingerprint }}
 
 <section id="kv-cache-calculator" class="kv-calculator-shell" data-state="loading">
+  <header class="kv-page-header">
+    <h1>
+      <svg aria-hidden="true" viewBox="0 0 40 40" width="38" height="38">
+        <defs>
+          <linearGradient id="kv-hero-layer" x1="0" y1="0" x2="1" y2="0.7">
+            <stop stop-color="#a946ed"/>
+            <stop offset="1" stop-color="#5d55e6"/>
+          </linearGradient>
+        </defs>
+        <path fill="#3244ac" d="M2 25.5 20 34l18-8.5v3a2 2 0 0 1-1.2 1.85l-15 7.15a4.2 4.2 0 0 1-3.6 0l-15-7.15A2 2 0 0 1 2 28.5z"/>
+        <path fill="#6557df" d="M2 17.4 20 26l18-8.6v3a2 2 0 0 1-1.2 1.85l-15 7.15a4.2 4.2 0 0 1-3.6 0l-15-7.15A2 2 0 0 1 2 20.4z"/>
+        <path fill="url(#kv-hero-layer)" d="M3 10.35 18.1 3.1a4.5 4.5 0 0 1 3.8 0L37 10.35a1.86 1.86 0 0 1 0 3.35l-15.1 7.25a4.5 4.5 0 0 1-3.8 0L3 13.7a1.86 1.86 0 0 1 0-3.35"/>
+      </svg>
+      {{ .Page.Title }}
+    </h1>
+    <button class="kv-share-link" data-kv-copy-link type="button" disabled>
+      <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/>
+        <path d="m4 12 5 5L20 6"/>
+      </svg>
+      <span aria-live="polite">Share Link</span>
+    </button>
+  </header>
+  <label class="kv-link-fallback" data-kv-link-fallback hidden>
+    Copy this link manually
+    <input type="text" readonly>
+  </label>
+
   <form class="kv-calculator-grid" autocomplete="off" onsubmit="return false;">
     <div class="kv-sidebar">
       <div class="kv-controls kv-model-controls">
@@ -82,17 +110,7 @@
       <div class="kv-summary-heading">
         <strong data-kv-output="modelLabel"></strong>
         <span data-kv-output="stateSummary"></span>
-        <button class="kv-copy-link" data-kv-copy-link type="button" disabled>
-          <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
-            <path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/>
-          </svg>
-          <span aria-live="polite">Copy Link</span>
-        </button>
       </div>
-      <label class="kv-link-fallback" data-kv-link-fallback hidden>
-        Copy this link manually
-        <input type="text" readonly>
-      </label>
 
       <div class="kv-controls kv-quick-controls">
         <div class="kv-field">
@@ -230,13 +248,29 @@
     max-width: 80rem;
   }
 
-  body:has(#kv-cache-calculator) article h1 {
-    text-align: center;
+  .kv-page-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    min-height: 2.5rem;
+    margin: 0.5rem 0 1.5rem;
   }
 
-  /* The article template reserves space for metadata even when it is empty. */
-  body:has(#kv-cache-calculator) article > main > h1 + .mb-16 {
-    margin-block: 0.75rem;
+  .kv-page-header h1 {
+    display: flex;
+    align-items: center;
+    gap: 0.8rem;
+    margin: 0;
+    font-size: 2rem;
+    font-weight: 700;
+    letter-spacing: -0.044em;
+    line-height: 1.13;
+    color: var(--kv-ink);
+  }
+
+  .kv-page-header h1 svg {
+    flex: none;
   }
 
   .kv-calculator-grid {
@@ -491,8 +525,8 @@
     min-width: 0;
   }
 
-  .kv-dashboard [hidden],
-  .kv-calculator-shell:not([data-state="ready"]) :is(.kv-copy-link, .kv-link-fallback, [data-kv-output="stateSummary"]),
+  .kv-calculator-shell [hidden],
+  .kv-calculator-shell:not([data-state="ready"]) :is(.kv-share-link, .kv-link-fallback, [data-kv-output="stateSummary"]),
   .kv-calculator-shell[data-state="invalid"] .kv-results > :not([data-kv-result-status]),
   .kv-calculator-shell[data-state="error"] .kv-results > :not([data-kv-result-status]) {
     display: none !important;
@@ -534,29 +568,38 @@
     overflow-wrap: anywhere;
   }
 
-  .kv-copy-link {
+  .kv-share-link {
     display: inline-flex;
+    flex: none;
     align-items: center;
     justify-content: center;
-    gap: 0.35rem;
-    min-width: 6.5rem;
-    min-height: 2rem;
+    gap: 0.5rem;
+    min-width: 7.25rem;
+    min-height: 2.25rem;
     padding: 0.25rem 0.55rem;
     border: 1px solid var(--kv-line);
-    border-radius: 6px;
-    color: var(--kv-accent);
+    border-radius: 8px;
+    box-shadow: 0 1px 2px #0f172a09;
+    color: var(--kv-ink);
     font-size: 0.82rem;
     font-weight: 650;
     cursor: pointer;
   }
 
-  .kv-copy-link:hover,
-  .kv-copy-link:focus-visible {
+  .kv-share-link:hover,
+  .kv-share-link:focus-visible {
+    color: var(--kv-accent);
     border-color: currentColor;
+  }
+
+  .kv-share-link:not([data-copied]) path:last-child,
+  .kv-share-link[data-copied] path:first-child {
+    display: none;
   }
 
   .kv-link-fallback {
     display: grid;
+    margin-bottom: 1rem;
     gap: 0.35rem;
     font-size: 0.85rem;
   }
@@ -873,6 +916,34 @@
     }
   }
 
+  @media (max-width: 680px) {
+    .kv-page-header h1 {
+      gap: 0.45rem;
+      font-size: clamp(1rem, 6.25vw - 0.25rem, 1.6rem);
+    }
+
+    .kv-page-header h1 svg {
+      width: 1.625rem;
+      height: 1.625rem;
+    }
+  }
+
+  @media (max-width: 520px) {
+    .kv-share-link {
+      min-width: 2.5rem;
+      min-height: 2.5rem;
+    }
+
+    .kv-share-link span {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+  }
+
   @media (max-width: 860px) {
     .kv-calculator-grid {
       grid-template-columns: minmax(0, 1fr);
@@ -885,10 +956,6 @@
     .kv-cta-note {
       order: 1;
       margin: 0;
-    }
-
-    body:has(#kv-cache-calculator) article h1 {
-      font-size: clamp(1.25rem, 6vw, 2rem);
     }
 
     .kv-controls {
