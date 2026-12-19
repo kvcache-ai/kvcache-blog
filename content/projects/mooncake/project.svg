@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 152" fill="none">
+  <title>Mooncake</title>
+  <defs>
+    <radialGradient id="bg" r=".7">
+      <stop stop-color="#c4ddff"/>
+      <stop offset="1" stop-color="#ecf5ff"/>
+    </radialGradient>
+    <linearGradient id="node" x2=".5" y2="1">
+      <stop stop-color="#a4d4ff"/>
+      <stop offset="1" stop-color="#518aec"/>
+    </linearGradient>
+    <g id="ring-node">
+      <circle cx="200" cy="53" r="3.6"/>
+      <path d="M207 54.1a23 23 0 0 1 4.5 1.98"/>
+    </g>
+  </defs>
+  <path fill="url(#bg)" d="M0 0h400v152H0z"/>
+  <g stroke="#88b7f2" stroke-width="1.2">
+    <ellipse cx="200" cy="76" rx="196" ry="51" transform="rotate(-15 200 76)" opacity=".65"/>
+    <ellipse cx="200" cy="76" rx="139" ry="44" transform="rotate(16 200 76)" opacity=".65"/>
+    <ellipse cx="200" cy="76" rx="246" ry="72" transform="rotate(12 200 76)" stroke-dasharray="3 5" opacity=".6"/>
+    <circle cx="200" cy="76" r="65" stroke-dasharray="3 5"/>
+    <circle cx="200" cy="76" r="53" opacity=".6"/>
+  </g>
+  <g fill="url(#node)" stroke="#f0f7ff" stroke-width="1.8">
+    <circle cx="100" cy="48" r="7"/>
+    <circle cx="305" cy="122" r="6"/>
+    <circle cx="313" cy="3" r="5"/>
+    <circle cx="70" cy="149" r="5"/>
+  </g>
+  <g fill="#fff" stroke="#74a4ed" stroke-width="2">
+    <circle cx="276" cy="37" r="5"/>
+    <circle cx="120" cy="114" r="5"/>
+    <circle cx="40" cy="92" r="4"/>
+    <circle cx="357" cy="64" r="4"/>
+  </g>
+  <g fill="#88b7f2">
+    <circle cx="52" cy="36" r="2"/><circle cx="148" cy="19" r="2.5"/>
+    <circle cx="341" cy="118" r="2"/><circle cx="240" cy="134" r="2.5"/>
+    <circle cx="106" cy="88" r="1.8"/><circle cx="306" cy="69" r="1.8"/>
+  </g>
+  <circle cx="200" cy="79" r="45" fill="#8caee2" opacity=".4"/>
+  <circle cx="200" cy="76" r="45" fill="#d1e5ff" stroke="#86b5f8"/>
+  <circle cx="200" cy="76" r="40" fill="white" stroke="#abcfff"/>
+  <g stroke="#101216" stroke-linecap="round" stroke-width="2.35">
+    <circle cx="200" cy="76" r="12.8"/>
+    <use href="#ring-node"/>
+    <use href="#ring-node" transform="rotate(45 200 76)"/>
+    <use href="#ring-node" transform="rotate(90 200 76)"/>
+    <use href="#ring-node" transform="rotate(135 200 76)"/>
+    <use href="#ring-node" transform="rotate(180 200 76)"/>
+    <use href="#ring-node" transform="rotate(225 200 76)"/>
+    <use href="#ring-node" transform="rotate(270 200 76)"/>
+    <use href="#ring-node" transform="rotate(315 200 76)"/>
+  </g>
+</svg>

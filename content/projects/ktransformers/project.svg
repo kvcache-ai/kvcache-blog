@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 152" fill="none">
+  <title>KTransformers</title>
+  <defs>
+    <radialGradient id="bg" r=".65">
+      <stop stop-color="#e3d5ff"/>
+      <stop offset="1" stop-color="#f4f0ff"/>
+    </radialGradient>
+    <linearGradient id="traces">
+      <stop stop-color="#9e83df" stop-opacity=".12"/>
+      <stop offset="1" stop-color="#a383ec"/>
+    </linearGradient>
+    <linearGradient id="chip" x2=".35" y2="1">
+      <stop stop-color="#eee6ff"/>
+      <stop offset="1" stop-color="#c0a7fa"/>
+    </linearGradient>
+    <pattern id="grid" width="14" height="14" patternUnits="userSpaceOnUse">
+      <circle cx="4" cy="6" r=".85" fill="#7550bc" opacity=".16"/>
+    </pattern>
+    <g id="wires">
+      <path stroke="url(#traces)" stroke-width="1.4" d="M-5 28h84l26 26h55M46 90h37l25-25h52M-5 76h165M0 120h67l33-33h60M110 132l34-34h16M134 32l12 12h14M-5 43h72l19 19M-5 107h63l11-11"/>
+      <g fill="#f8f4ff" stroke="#ad90eb" stroke-width="1.5">
+        <circle cx="79" cy="28" r="3.5"/>
+        <circle cx="46" cy="90" r="3.5"/>
+        <circle cx="110" cy="132" r="3.5"/>
+        <circle cx="134" cy="32" r="3.5"/>
+      </g>
+      <g fill="#a17be9">
+        <circle cx="125" cy="65" r="3"/>
+        <circle cx="67" cy="120" r="2.8"/>
+        <circle cx="86" cy="62" r="2.4"/>
+      </g>
+    </g>
+    <path id="pins" d="M150 46h14m-14 10h14m-14 10h14m-14 10h14m-14 10h14m-14 10h14m-14 10h14" stroke="#a482e4" stroke-width="4" stroke-linecap="round"/>
+  </defs>
+  <path fill="url(#bg)" d="M0 0h400v152H0z"/>
+  <path fill="url(#grid)" d="M0 0h400v152H0z"/>
+  <use href="#wires"/>
+  <use href="#wires" transform="rotate(180 200 76)"/>
+  <use href="#pins"/>
+  <use href="#pins" transform="rotate(90 200 76)"/>
+  <use href="#pins" transform="rotate(180 200 76)"/>
+  <use href="#pins" transform="rotate(270 200 76)"/>
+  <rect x="155" y="34" width="90" height="90" rx="15" fill="#a184dc" opacity=".4"/>
+  <rect x="155" y="31" width="90" height="90" rx="15" fill="url(#chip)" stroke="#ac8ee5"/>
+  <rect x="161" y="37" width="78" height="78" rx="11" fill="white" stroke="#d3bcfa"/>
+  <g transform="translate(177 53)">
+    <path fill="#111016" d="M0 0h13v10L0 23zm0 24 13 13v9H0z"/>
+    <path fill="#a30bb9" d="M6 23 29 0h17L23 23l23 23H29z"/>
+  </g>
+</svg>

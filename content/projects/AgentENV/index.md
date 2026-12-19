@@ -1,6 +1,6 @@
 ---
 title: AgentENV
-summary: "A scalable sandbox infrastructure platform for AI agents, providing secure, isolated, and rapidly forkable Firecracker microVMs for training and production workloads."
+summary: "Run AI agents in isolated Firecracker microVMs. Take snapshots and fork sandboxes for parallel training and production workloads."
 date: 2026-07-25
 showData: false
 
@@ -8,4 +8,6 @@ home_weight: 9
 showathome: true
 
 external_link: https://github.com/kvcache-ai/AgentENV
+github_repo: kvcache-ai/AgentENV
+doc_link: https://kvcache-ai.github.io/AgentENV/latest/
 ---

@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 152" fill="none">
+  <title>AgentENV</title>
+  <defs>
+    <radialGradient id="bg" r=".65">
+      <stop stop-color="#bfeee5"/>
+      <stop offset="1" stop-color="#e8f9f4"/>
+    </radialGradient>
+    <pattern id="grid" width="15" height="15" patternUnits="userSpaceOnUse">
+      <circle cx="5" cy="1" r=".85" fill="#169e90" opacity=".2"/>
+    </pattern>
+    <g id="fork" stroke="#6fc3b6" stroke-width="1.5">
+      <path d="M66 37h42q12 0 12 12v54q0 12-12 12H85M120 76h50"/>
+      <path d="M135 76q14 0 14-14V21M135 76q14 0 14 14v55M43 37H-5m70 78H-5" stroke-dasharray="3 4" opacity=".7"/>
+      <circle cx="120" cy="76" r="4.5" fill="#fff"/>
+      <circle cx="149" cy="21" r="2.5" fill="#69bfb0"/>
+    </g>
+    <g id="vm">
+      <rect x="-15" y="-12" width="30" height="24" rx="5" fill="#f7fffd" stroke="#75c6b9" stroke-width="1.5"/>
+      <path d="m-7-4 4 4-4 4m7 0h7" stroke="#2ca392" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+    </g>
+  </defs>
+  <path fill="url(#bg)" d="M0 0h400v152H0z"/>
+  <path fill="url(#grid)" d="M0 0h400v152H0z"/>
+  <use href="#fork"/>
+  <use href="#fork" transform="rotate(180 200 76)"/>
+  <use href="#vm" x="55" y="37"/>
+  <use href="#vm" x="345" y="115"/>
+  <use href="#vm" x="77" y="115"/>
+  <use href="#vm" x="323" y="37"/>
+  <rect x="161" y="46" width="78" height="78" rx="15" fill="#86d2c4" stroke="#65b7ac"/>
+  <rect x="161" y="40" width="78" height="78" rx="15" fill="#b9ecdf" stroke="#70c8b7"/>
+  <rect x="161" y="34" width="78" height="78" rx="15" fill="white" stroke="#83cfc3" stroke-width="1.4"/>
+  <g transform="translate(174 51)">
+    <path fill="#101216" d="M0 44 21.5 0h9L9 44Z"/>
+    <path fill="#690a77" d="m27.6 10 4.3-8.7L52 44h-8.4zM17 27h16l3 6.5H14Z"/>
+  </g>
+</svg>
