@@ -32,7 +32,8 @@
 
       <div class="kv-field">
         <label for="kv-sequences">Sequences</label>
-        <input id="kv-sequences" data-kv-input="sequences" type="number" min="1" step="1" inputmode="numeric" value="1" required aria-describedby="kv-sequences-error">
+        <input id="kv-sequences" data-kv-input="sequences" type="number" min="1" step="1" inputmode="numeric" value="1" required aria-describedby="kv-sequences-hint kv-sequences-error">
+        <span id="kv-sequences-hint" class="kv-field-hint">Number of sequences cached at the same time.</span>
         <span id="kv-sequences-error" class="kv-field-error" data-kv-validation="sequences" role="alert" hidden></span>
       </div>
 
