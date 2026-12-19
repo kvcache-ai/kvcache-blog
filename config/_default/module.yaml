@@ -23,3 +23,10 @@ mounts:
     target: layouts
   - source: assets
     target: assets
+  - source: content
+    target: content
+    # Keep the archived translations and starter content out of the published site.
+    excludeFiles:
+      - '**/*.zh.md'
+      - 'docs/**'
+      - 'authors/admin/**'

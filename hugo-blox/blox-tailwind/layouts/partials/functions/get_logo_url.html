@@ -3,7 +3,11 @@
 {{/* Output: logo URL (URL) */}}
 
 {{ $logo_url := "" }}
-{{ if resources.Get "media/logo.png" | or (resources.Get "media/logo.svg") }}
+{{ $filename := site.Params.header.navbar.logo.filename | default "logo.png" }}
+{{ $navbar_logo := resources.Get (path.Join "media" $filename) }}
+{{ if $navbar_logo }}
+  {{ $logo_url = $navbar_logo.Permalink }}
+{{ else if resources.Get "media/logo.png" | or (resources.Get "media/logo.svg") }}
   {{/* !CACHED! Can safely cache this site logo variant */}}
   {{ $logo_url = (partialCached "functions/get_logo" (dict "constraint" "fit" "size" 192)).Permalink }}
 {{ else }}

@@ -15,6 +15,16 @@
 [context.branch-deploy]
   command = "hugo --gc --minify -b $DEPLOY_PRIME_URL"
 
+[[redirects]]
+  from = "/zh"
+  to = "/"
+  status = 301
+
+[[redirects]]
+  from = "/zh/*"
+  to = "/:splat"
+  status = 301
+
 [[plugins]]
   package = "netlify-plugin-hugo-cache-resources"
   [plugins.inputs]

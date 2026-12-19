@@ -1,6 +1,9 @@
 ---
 linkTitle: Tools
 title: Tools
+summary: "Estimate KV cache memory by model and context length, then simulate how different memory budgets affect hit rates and prefill throughput."
+seo:
+  image: social/tools.png
 type: landing
 url: /tools/
 

@@ -1,6 +1,7 @@
 ---
 linkTitle: Projects
 title: Projects
+summary: "Explore Mooncake, KTransformers, and AgentENV for distributed LLM serving, CPU/GPU inference and fine-tuning, and isolated AI agent workloads."
 type: landing
 
 sections:

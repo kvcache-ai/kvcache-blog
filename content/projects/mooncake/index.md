@@ -7,8 +7,6 @@ date: 2024-06-25
 showData: false
 # authors:
 #   - admin
-tags:
-  - tag
 
 home_weight: 10
 showathome: true

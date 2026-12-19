@@ -85,9 +85,12 @@
 {{ if $block.content.title }}
 <div class="collection-intro-wrap">
   <div class="collection-intro-card">
-    <div class="collection-intro-title">
-      {{ $block.content.title | emojify | $page.RenderString }}
-    </div>
+    {{ $title := $block.content.title | emojify | $page.RenderString }}
+    {{ if and $page.IsSection (eq $block.content.title $page.Title) }}
+      <h1 class="collection-intro-title">{{ $title }}</h1>
+    {{ else }}
+      <h2 class="collection-intro-title">{{ $title }}</h2>
+    {{ end }}
 
     {{ with $block.content.text }}<p class="collection-intro-text">{{ . | emojify | $page.RenderString }}</p>{{ end }}
   </div>

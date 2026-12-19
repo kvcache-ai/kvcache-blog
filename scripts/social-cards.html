@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>KVCache.AI social cards</title>
+<!-- Open locally and capture each article at 1200 × 630 (1x). The PNGs ship with
+     Hugo so social previews need neither JavaScript nor a separate build step. -->
+<style>
+  @font-face {
+    font-family: Inter;
+    src: url(../hugo-blox/blox-tailwind/assets/dist/font/Inter.var.woff2);
+    font-weight: 100 900;
+  }
+  body { margin: 0; font-family: Inter, sans-serif; color: #11142d; }
+  article {
+    position: relative;
+    isolation: isolate;
+    width: 1200px;
+    height: 630px;
+    overflow: hidden;
+    background: radial-gradient(ellipse 50% 100% at 85% 75%, #dedcff, transparent),
+                linear-gradient(110deg, #fff 22%, #f5f4ff 65%, #e8f2ff);
+  }
+  article::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(#604ba747 1.3px, transparent 1.5px) 0 0 / 26px 26px;
+    mask-image: linear-gradient(90deg, transparent 38%, #000 96%);
+  }
+  header { position: absolute; top: 74px; left: 76px; display: flex; align-items: center;
+           gap: 13px; font-weight: 710; font-size: 37px; letter-spacing: -1.8px; }
+  img { width: 52px; }
+  h1 { position: absolute; top: 203px; left: 72px; margin: 0;
+       font-size: 76px; font-weight: 760; letter-spacing: -4px; line-height: 1.075; }
+  h1 span { display: block; color: #5631cb; }
+  p { position: absolute; top: 407px; left: 76px; margin: 0; line-height: 1.4;
+      color: #4d5671; font-size: 31px; letter-spacing: -0.8px; }
+  svg { position: absolute; top: 55px; right: 30px; width: 520px; overflow: visible; }
+  #hit-rate-simulator h1 { font-size: 69px; }
+</style>
+<body>
+<script>
+function gradient(id, colors) {
+  return `<linearGradient id="${id}" x2="1" y2="0.5">${colors.map((c,i) =>
+    `<stop offset="${i/(colors.length-1)}" stop-color="${c}"/>`).join('')}</linearGradient>`;
+}
+const defs = `
+  ${gradient('violet', ['#ab90ff','#7848fa','#4931c7'])}
+  ${gradient('edge', ['#4523ba','#6037e5','#2a1c9e'])}
+  ${gradient('blue', ['#93eeff','#5eb4ff','#4b76fa'])}
+  ${gradient('gold', ['#ffd78f','#ff9c35','#ff7315'])}
+  ${gradient('glass', ['#ffffff','#f2f2ff','#cfcdff'])}
+  <filter id="shadow" x="-60%" y="-60%" width="220%" height="240%">
+    <feDropShadow dx="0" dy="20" stdDeviation="18" flood-color="#342689" flood-opacity=".22"/>
+  </filter>`;
+const repeat = (count, draw) => Array.from({length:count}, (_,i) => draw(i)).join('');
+const shadow = '<ellipse cx="260" cy="426" rx="166" ry="30" fill="#4a31b2" opacity=".2" style="filter:blur(23px)"/>';
+
+// Project a square surface onto a diamond and offset the edges to show thickness.
+function tile(y, color, content='') {
+  return `<g transform="translate(260 ${y})">
+    <g transform="translate(0 22) scale(1 .52) rotate(45)">
+      <rect x="-146" y="-146" width="292" height="292" rx="25" fill="url(#edge)"/>
+    </g>
+    <path d="M-196 0v22L0 124l196-102V0" fill="url(#edge)"/>
+    <g transform="scale(1 .52) rotate(45)">
+      <rect x="-146" y="-146" width="292" height="292" rx="25" fill="url(#${color})" stroke="#fff" stroke-width="2"/>
+      ${content}
+    </g>
+  </g>`;
+}
+const stack = shadow + tile(333, 'violet') + tile(249, 'blue') + tile(165, 'glass',
+  repeat(16, i => `<rect x="${-129+i%4*66}" y="${-129+Math.floor(i/4)*66}" width="60" height="60" rx="9"
+    fill="url(#${[1,2,6].includes(i)?'blue':'violet'})"/>`));
+
+const calculator = `<g transform="rotate(12 260 260)" filter="url(#shadow)">
+  <rect x="106" y="73" width="308" height="416" rx="42" fill="url(#edge)"/>
+  <rect x="106" y="52" width="308" height="416" rx="42" fill="url(#violet)" stroke="#fff" stroke-width="2"/>
+  <rect x="138" y="88" width="244" height="92" rx="18" fill="#231963"/>
+  <path d="M162 154l48-16 38 4 61-28 46-4" stroke="#88e6ff" fill="none" stroke-linejoin="round" stroke-width="8"/>
+  ${repeat(9, i => `<rect x="${139+i%3*86}" y="${212+Math.floor(i/3)*78}" width="70" height="62" rx="16"
+    fill="url(#${i===8?'gold':'glass'})"/>`)}
+  <path d="M327 391h38m-38 14h38" stroke="#fff" stroke-width="7" stroke-linecap="round"/>
+</g>`;
+
+function ring(start, end, fill, depth) {
+  const point = (r,a) => [r*Math.cos(a), r*Math.sin(a)];
+  const arc = (r,a,b,sweep) => `A${r} ${r} 0 ${Math.abs(a-b)>Math.PI?1:0} ${sweep} ${point(r,b)}`;
+  const d = `M${point(206,start)} ${arc(206,start,end,1)} L${point(113,end)} ${arc(113,end,start,0)}Z`;
+  return `<g transform="translate(260 ${depth}) scale(1 .76)">
+    ${repeat(44,i=>`<path d="${d}" transform="translate(0 ${44-i})" fill="url(#${fill==='gold'?'gold':'edge'})"/>`)}
+    <path d="${d}" fill="url(#${fill})" stroke="#fff" stroke-width="2"/>
+  </g>`;
+}
+const donut = shadow + ring(-1.42,3.37,'violet',258) +
+  `<g transform="translate(-14 -15)">${ring(3.45,4.79,'gold',236)}</g>`;
+
+function curve(points, color) {
+  const line = points.map(([x,y])=>`${x},${y}`).join(' ');
+  return `<polyline points="${line}" fill="none" stroke="${color}" stroke-width="10" stroke-linejoin="round"/>
+    ${points.map(([x,y])=>`<circle cx="${x}" cy="${y}" r="10" fill="${color}" stroke="white" stroke-width="4"/>`).join('')}`;
+}
+const chart = `<g filter="url(#shadow)" transform="rotate(-6 260 260)">
+  <rect x="42" y="97" width="436" height="350" rx="32" fill="url(#edge)"/>
+  <rect x="42" y="83" width="436" height="350" rx="32" fill="#fdfdff" stroke="#bcb6fc" stroke-width="2"/>
+  ${repeat(5,i=>`<path d="M82 ${133+i*63}h356" stroke="#dfdef6" stroke-width="2" stroke-dasharray="7 6"/>`)}
+  ${curve([[86,335],[145,320],[203,275],[261,191],[319,152],[377,142],[435,140]],'#653ae6')}
+  ${curve([[86,370],[145,367],[203,343],[261,285],[319,219],[377,201],[435,195]],'#f48724')}
+</g>`;
+
+function card(id, title, accent, summary, artwork) {
+  document.body.insertAdjacentHTML('beforeend', `<article id="${id}">
+    <header><img src="../assets/media/icon_1.png" alt="">KVCache.AI</header>
+    <h1>${title}<span>${accent}</span></h1><p>${summary}</p>
+    <svg viewBox="0 0 520 520">${id==='sharing'?'<defs>'+defs+'</defs>':''}${artwork}</svg>
+  </article>`);
+}
+card('sharing', 'Open source for', 'LLM inference', 'Systems, research, and tools for<br>efficient KV cache management.', stack);
+card('tools', 'KV Cache', 'Tools', 'Estimate memory use and simulate<br>cache hit rates for your workload.', calculator);
+card('size-calculator', 'KV Cache', 'Size Calculator', 'Estimate memory by model, context<br>length, precision, and concurrency.', donut);
+card('hit-rate-simulator', 'KV Cache', 'Hit Rate Simulator', 'Compare eviction policies across<br>cache budgets using real traces.', chart);
+</script>
+</body>
+</html>
