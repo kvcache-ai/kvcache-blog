@@ -6,7 +6,7 @@
     <a href="{{ $blog.RelPermalink }}" data-tag="" aria-current="true">All</a>
     {{ range $name := .page.content.project_filters }}
       {{ with site.GetPage (printf "/tags/%s" (urlize $name)) }}
-        <a href="{{ .RelPermalink }}" data-tag="{{ $name | urlize }}">{{ $name }}</a>
+        <a href="{{ partial "functions/blog_tag_url" . }}" data-tag="{{ $name | urlize }}">{{ $name }}</a>
       {{ end }}
     {{ end }}
     <a class="blog-topic" href="{{ $blog.RelPermalink }}" hidden>

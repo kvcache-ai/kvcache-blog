@@ -42,7 +42,7 @@
     <div class="blog-item-tags">
       {{ range $index, $term := . }}
         {{ $name := index $item.Params.tags $index }}
-        <a class="blog-card-tag" href="{{ $term.RelPermalink }}" data-tag="{{ $name | urlize }}">{{ $name }}</a>
+        <a class="blog-card-tag" href="{{ partial "functions/blog_tag_url" $term }}" data-tag="{{ $name | urlize }}">{{ $name }}</a>
       {{ end }}
     </div>
   {{ end }}

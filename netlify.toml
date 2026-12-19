@@ -26,8 +26,19 @@
   status = 301
 
 [[redirects]]
+  from = "/tag"
+  to = "/blog/"
+  status = 301
+
+[[redirects]]
+  from = "/tags"
+  to = "/blog/"
+  status = 301
+
+# Match retired tag names before the general archive rules.
+[[redirects]]
   from = "/tag/kvcache"
-  to = "/tag/kv-cache/"
+  to = "/blog/?tag=kv-cache"
   status = 301
 
 [[redirects]]
@@ -37,12 +48,28 @@
 
 [[redirects]]
   from = "/tag/llamafactory"
-  to = "/tag/llama-factory/"
+  to = "/blog/?tag=llama-factory"
   status = 301
 
 [[redirects]]
   from = "/tag/llamafactory/*"
   to = "/tag/llama-factory/:splat"
+  status = 301
+
+# Keep /tag/:slug/index.xml available for existing RSS subscribers.
+[[redirects]]
+  from = "/tag/:slug"
+  to = "/blog/?tag=:slug"
+  status = 301
+
+[[redirects]]
+  from = "/tag/:slug/index.html"
+  to = "/blog/?tag=:slug"
+  status = 301
+
+[[redirects]]
+  from = "/tag/:slug/page/*"
+  to = "/blog/?tag=:slug"
   status = 301
 
 [[plugins]]

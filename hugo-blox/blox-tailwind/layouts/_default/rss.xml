@@ -8,8 +8,12 @@
 <rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom" xmlns:dc="http://purl.org/dc/elements/1.1/">
   <channel>
     {{- $title := cond .IsHome site.Title (printf "%s | %s" .Title site.Title) }}
+    {{- $link := .Permalink }}
+    {{- if and (eq .Kind "term") (eq .Section "tags") }}
+      {{- $link = partial "functions/blog_tag_url" . | absURL }}
+    {{- end }}
     <title>{{ $title }}</title>
-    <link>{{ .Permalink }}</link>
+    <link>{{ $link }}</link>
     {{- with .OutputFormats.Get "RSS" }}
       {{ printf "<atom:link href=%q rel=\"self\" type=%q />" .Permalink .MediaType | safeHTML }}
     {{ end -}}
@@ -22,7 +26,7 @@
     <image>
       <url>{{ (partial "functions/get_site_icon" 128).Permalink }}</url>
       <title>{{ $title }}</title>
-      <link>{{ .Permalink }}</link>
+      <link>{{ $link }}</link>
     </image>
     {{ range $pages }}
     <item>

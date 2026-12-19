@@ -34,7 +34,7 @@
     return project || topic;
   }
 
-  // Keep the ordinary Hugo tag links usable without JS and in new tabs.
+  // Only intercept ordinary clicks. New tabs use the same filtered blog URL.
   list.addEventListener("click", event => {
     const link = event.target.closest("a[data-tag], .blog-topic");
     if (!link || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
