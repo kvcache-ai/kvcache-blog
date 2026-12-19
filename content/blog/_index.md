@@ -10,6 +10,7 @@ sections:
     content:
       title: Blog
       text: Explore our latest articles on LLM inference, optimization techniques, and system architecture.
+      project_filters: [Mooncake, KTransformers, AgentENV, Tools]
       # 0 = show all posts (Hugo Blox collection default is 5)
       count: 0
       filters:
@@ -21,4 +22,7 @@ sections:
     design:
       view: blog-card-view
       columns: '1'
+      css_class: blog-collection
+      spacing:
+        padding: ["clamp(2rem, 4vw, 3.5rem)", "0", "3rem"]
 ---

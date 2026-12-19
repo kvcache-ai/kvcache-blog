@@ -25,6 +25,26 @@
   to = "/:splat"
   status = 301
 
+[[redirects]]
+  from = "/tag/kvcache"
+  to = "/tag/kv-cache/"
+  status = 301
+
+[[redirects]]
+  from = "/tag/kvcache/*"
+  to = "/tag/kv-cache/:splat"
+  status = 301
+
+[[redirects]]
+  from = "/tag/llamafactory"
+  to = "/tag/llama-factory/"
+  status = 301
+
+[[redirects]]
+  from = "/tag/llamafactory/*"
+  to = "/tag/llama-factory/:splat"
+  status = 301
+
 [[plugins]]
   package = "netlify-plugin-hugo-cache-resources"
   [plugins.inputs]
