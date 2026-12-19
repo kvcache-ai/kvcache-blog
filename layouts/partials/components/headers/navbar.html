@@ -171,18 +171,25 @@
       </div>
       {{ end }}
 
-      {{ $x_url := site.Params.header.navbar.x_url | default "https://x.com/KVCache_AI" }}
+      {{ $navbar := site.Params.header.navbar }}
+      {{ range slice
+        (dict "label" "X" "url" ($navbar.x_url | default "https://x.com/KVCache_AI"))
+        (dict "label" "LinkedIn" "url" $navbar.linkedin_url)
+      }}
+      {{ if .url }}
       <div class="pl-1 mr-5 text-gray-600 hover:text-gray-800 dark:text-gray-400 dark:hover:text-gray-200">
         <a
-          href="{{ $x_url }}"
+          href="{{ .url }}"
           target="_blank"
           rel="noopener noreferrer"
-          aria-label="X"
+          aria-label="{{ .label }}"
           class="inline-flex items-center transition-transform hover:scale-110"
         >
-          {{ partial "functions/get_icon" (dict "name" "x" "pack" "brands" "attributes" "style=\"height: 1.125em;\"") }}
+          {{ partial "functions/get_icon" (dict "name" (lower .label) "pack" "brands" "attributes" "style=\"height: 1.125em;\"") }}
         </a>
       </div>
+      {{ end }}
+      {{ end }}
 
       <!-- CTA button -->
       {{ if site.Params.header.navbar.button.enable }}

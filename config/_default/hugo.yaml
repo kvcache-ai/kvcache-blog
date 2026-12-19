@@ -11,15 +11,11 @@ baseURL: 'https://kvcache.ai/' # Website URL
 ############################
 
 cascade:
-  # Docs folder options
+  # Publish section feeds only for the blog.
   - _target:
-      path: /docs/**
-    editable: true
-    show_breadcrumb: true
-    # Hide date from Next In Series
-    show_date: false
-    # Show date modified at end of content
-    show_date_updated: true
+      path: /blog
+      kind: section
+    outputs: [HTML, RSS]
   # Blog post options
   - _target:
       path: /blog/**
@@ -65,12 +61,12 @@ enableInlineShortcodes: true
 permalinks:
   authors: '/author/:slug/'
   tags: '/tag/:slug/'
-  categories: '/category/:slug/'
 disableAliases: true
 outputs:
   home: [HTML, RSS, WebAppManifest, headers, redirects]
   page: [HTML]
-  section: [HTML, RSS]
+  section: [HTML]
+  taxonomy: [HTML]
 imaging:
   resampleFilter: lanczos
   quality: 85
@@ -78,7 +74,6 @@ imaging:
 timeout: 600000
 taxonomies:
   tag: tags
-  category: categories
   author: authors
 markup:
   _merge: deep
@@ -89,8 +84,6 @@ related:
   indices:
     - name: tags
       weight: 100
-    - name: categories
-      weight: 70
 security:
   _merge: deep
 sitemap:

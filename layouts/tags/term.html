@@ -1,0 +1,13 @@
+{{- /* Keep old /page/1/ aliases working in the Hugo preview as well. */ -}}
+{{- $paginator := .Paginate .Pages.ByDate.Reverse -}}
+{{- $target := partial "functions/blog_tag_url" . -}}
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta http-equiv="refresh" content="0; url={{ $target }}">
+    <meta name="robots" content="noindex">
+    <title>{{ .Title }} | Blog</title>
+  </head>
+  <body><a href="{{ $target }}">View articles tagged {{ .Title }}</a></body>
+</html>

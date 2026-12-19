@@ -13,9 +13,9 @@ marketing:
   seo:
     site_type: Project
     local_business_type: ''
-    org_name: ''
-    description: 'A highly-customizable Hugo documentation theme powered by Hugo Blox website builder.'
-    twitter: 'GetResearchDev'
+    org_name: 'KVCache.AI'
+    description: 'KVCache.AI builds open-source systems for efficient LLM inference. Explore our projects and research, estimate KV cache size, and simulate hit rates.'
+    twitter: 'KVCache_AI'
   analytics:
     google_analytics: ''
     google_tag_manager: ''
@@ -43,6 +43,7 @@ header:
     show_theme_chooser: false
     show_translations: false
     x_url: "https://x.com/KVCache_AI"
+    linkedin_url: "https://linkedin.com/m/company/kvcache-ai/"
 
 # Site footer
 footer:

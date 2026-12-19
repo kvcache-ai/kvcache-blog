@@ -1,0 +1,6 @@
+# Fallback when the GitHub API is unavailable or rate-limited.
+as_of: "2026-12-19"
+counts:
+  kvcache-ai/ktransformers: 19801
+  kvcache-ai/Mooncake: 7326
+  kvcache-ai/AgentENV: 3850

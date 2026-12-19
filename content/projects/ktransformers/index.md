@@ -1,7 +1,7 @@
 ---
 
 title: KTransformers
-summary: "KTransformers is a CPU/GPU heterogeneous LLM inference and fine-tuning framework for running and tuning 100B+ models on accessible workstation hardware."
+summary: "Run and fine-tune models with over 100 billion parameters by combining CPU and GPU resources on workstation hardware."
 
 date: 2024-07-27
 showData: false
@@ -10,7 +10,11 @@ home_weight: 11
 showathome: true
 
 external_link: https://ktransformers.net/en
-doc_link: https://ktransformers.net/en/docs
-
+github_repo: kvcache-ai/ktransformers
+doc_link: https://kvcache-ai.github.io/ktransformers/
+partner:
+  name: Approaching AI
+  url: https://approaching-ai.com/
+  logo: Approaching-ai-square.png
 
 ---

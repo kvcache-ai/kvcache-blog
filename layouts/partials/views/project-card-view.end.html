@@ -1,2 +1,3 @@
-  </div>
 </div>
+{{ $script := resources.Get "js/project-stars.js" | minify | fingerprint }}
+<script defer src="{{ $script.RelPermalink }}"></script>

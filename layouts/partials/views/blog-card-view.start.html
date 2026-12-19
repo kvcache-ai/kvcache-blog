@@ -1,2 +1,18 @@
-<div class="container px-8 mx-auto max-w-screen-lg xl:px-5 py-5 lg:py-8">
-  <div class="flex flex-col gap-4">
+{{ $blog := .item.wcPage }}
+{{ $styles := resources.Get "css/blog-list.css" | minify | fingerprint }}
+<link rel="stylesheet" href="{{ $styles.RelPermalink }}">
+<div class="blog-list">
+  <nav class="blog-filters" aria-label="Filter articles by project">
+    <a href="{{ $blog.RelPermalink }}" data-tag="" aria-current="true">All</a>
+    {{ range $name := .page.content.project_filters }}
+      {{ with site.GetPage (printf "/tags/%s" (urlize $name)) }}
+        <a href="{{ partial "functions/blog_tag_url" . }}" data-tag="{{ $name | urlize }}">{{ $name }}</a>
+      {{ end }}
+    {{ end }}
+    <a class="blog-topic" href="{{ $blog.RelPermalink }}" hidden>
+      <span></span>
+      {{ partial "functions/get_icon" (dict "name" "x-mark" "attributes" `width="15" height="15" aria-hidden="true"`) }}
+    </a>
+    <span role="status">{{ len $blog.RegularPages }} articles</span>
+  </nav>
+  <div class="blog-cards">

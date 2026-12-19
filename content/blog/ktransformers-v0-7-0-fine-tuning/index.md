@@ -6,7 +6,7 @@ authors:
   - KTransformers Team
 tags:
   - KTransformers
-  - LlamaFactory
+  - LLaMA-Factory
   - Fine-Tuning
   - MoE
   - FP8

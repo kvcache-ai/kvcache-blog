@@ -1,36 +1,39 @@
-{{- /* Generate RSS v2 with full page content. */ -}}
-{{- /* Upstream Hugo bug - RSS dates can be in future: https://github.com/gohugoio/hugo/issues/3918 */ -}}
-{{- $page_context := cond .IsHome site . -}}
-{{- $pages := $page_context.RegularPages -}}
+{{- /* The homepage, blog, and tag feeds only publish engineering articles. */ -}}
+{{- $pages := where .RegularPagesRecursive "Section" "blog" -}}
 {{- $limit := site.Config.Services.RSS.Limit -}}
 {{- if ge $limit 1 -}}
   {{- $pages = $pages | first $limit -}}
 {{- end -}}
 {{- printf "<?xml version=\"1.0\" encoding=\"utf-8\" standalone=\"yes\" ?>" | safeHTML }}
-<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom" xmlns:dc="http://purl.org/dc/elements/1.1/">
   <channel>
-    <title>{{ if ne .Title site.Title }}{{ with .Title }}{{.}} | {{ end }}{{end}}{{ site.Title }}</title>
-    <link>{{ .Permalink }}</link>
+    {{- $title := cond .IsHome site.Title (printf "%s | %s" .Title site.Title) }}
+    {{- $link := .Permalink }}
+    {{- if and (eq .Kind "term") (eq .Section "tags") }}
+      {{- $link = partial "functions/blog_tag_url" . | absURL }}
+    {{- end }}
+    <title>{{ $title }}</title>
+    <link>{{ $link }}</link>
     {{- with .OutputFormats.Get "RSS" }}
       {{ printf "<atom:link href=%q rel=\"self\" type=%q />" .Permalink .MediaType | safeHTML }}
     {{ end -}}
-    <description>{{ .Title | default site.Title }}</description>
-    <generator>Hugo Blox Builder (https://hugoblox.com)</generator>
+    <description>{{ .Params.summary | default site.Params.marketing.seo.description }}</description>
     {{- with site.LanguageCode }}<language>{{.}}</language>{{end -}}
     {{- with site.Copyright }}<copyright>{{ replace (replace . "{year}" now.Year) "&copy;" "©" | plainify }}</copyright>{{end -}}
-    {{- if not .Date.IsZero }}<lastBuildDate>{{ .Date.Format "Mon, 02 Jan 2006 15:04:05 -0700" | safeHTML }}</lastBuildDate>{{ end -}}
-    {{- if .Scratch.Get "og_image" }}
+    {{- range first 1 $pages.ByLastmod.Reverse }}
+      {{- if not .Lastmod.IsZero }}<lastBuildDate>{{ .Lastmod.Format "Mon, 02 Jan 2006 15:04:05 -0700" | safeHTML }}</lastBuildDate>{{ end }}
+    {{- end -}}
     <image>
-      <url>{{ .Scratch.Get "og_image" }}</url>
-      <title>{{ .Title | default site.Title }}</title>
-      <link>{{ .Permalink }}</link>
+      <url>{{ (partial "functions/get_site_icon" 128).Permalink }}</url>
+      <title>{{ $title }}</title>
+      <link>{{ $link }}</link>
     </image>
-    {{end -}}
     {{ range $pages }}
     <item>
       <title>{{ .Title }}</title>
       <link>{{ .Permalink }}</link>
-      <pubDate>{{ .Date.Format "Mon, 02 Jan 2006 15:04:05 -0700" | safeHTML }}</pubDate>
+      {{- range .Params.authors }}<dc:creator>{{ . }}</dc:creator>{{ end }}
+      {{- if not .Date.IsZero }}<pubDate>{{ .Date.Format "Mon, 02 Jan 2006 15:04:05 -0700" | safeHTML }}</pubDate>{{ end }}
       <guid>{{ .Permalink }}</guid>
       <description>{{ .Content | html }}</description>
     </item>

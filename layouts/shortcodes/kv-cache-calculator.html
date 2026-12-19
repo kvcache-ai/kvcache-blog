@@ -4,132 +4,210 @@
 {{ $script := resources.Get "js/kv-cache-calculator.js" | minify | fingerprint }}
 
 <section id="kv-cache-calculator" class="kv-calculator-shell" data-state="loading">
-  <div class="kv-calculator-grid">
-    <form class="kv-controls" onsubmit="return false;">
-      <label>
-        <span>Model family</span>
-        <select data-kv-input="modelFamily"></select>
-      </label>
+  <header class="kv-page-header">
+    <h1>
+      <svg aria-hidden="true" viewBox="0 0 40 40" width="38" height="38">
+        <defs>
+          <linearGradient id="kv-hero-layer" x1="0" y1="0" x2="1" y2="0.7">
+            <stop stop-color="#a946ed"/>
+            <stop offset="1" stop-color="#5d55e6"/>
+          </linearGradient>
+        </defs>
+        <path fill="#3244ac" d="M2 25.5 20 34l18-8.5v3a2 2 0 0 1-1.2 1.85l-15 7.15a4.2 4.2 0 0 1-3.6 0l-15-7.15A2 2 0 0 1 2 28.5z"/>
+        <path fill="#6557df" d="M2 17.4 20 26l18-8.6v3a2 2 0 0 1-1.2 1.85l-15 7.15a4.2 4.2 0 0 1-3.6 0l-15-7.15A2 2 0 0 1 2 20.4z"/>
+        <path fill="url(#kv-hero-layer)" d="M3 10.35 18.1 3.1a4.5 4.5 0 0 1 3.8 0L37 10.35a1.86 1.86 0 0 1 0 3.35l-15.1 7.25a4.5 4.5 0 0 1-3.8 0L3 13.7a1.86 1.86 0 0 1 0-3.35"/>
+      </svg>
+      {{ .Page.Title }}
+    </h1>
+    <button class="kv-share-link" data-kv-copy-link type="button" disabled>
+      <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/>
+        <path d="m4 12 5 5L20 6"/>
+      </svg>
+      <span aria-live="polite">Share Link</span>
+    </button>
+  </header>
+  <label class="kv-link-fallback" data-kv-link-fallback hidden>
+    Copy this link manually
+    <input type="text" readonly>
+  </label>
 
-      <label>
-        <span>Model</span>
-        <select data-kv-input="model"></select>
-      </label>
+  <form class="kv-calculator-grid" autocomplete="off" onsubmit="return false;">
+    <div class="kv-sidebar">
+      <div class="kv-controls kv-model-controls">
+        <label>
+          <span>Model family</span>
+          <select data-kv-input="modelFamily"></select>
+        </label>
 
-      <div class="kv-field">
-        <label for="kv-tokens">Tokens per sequence</label>
-        <input id="kv-tokens" data-kv-input="tokens" type="number" min="1" step="1" inputmode="numeric" value="1024" required aria-describedby="kv-context-limit kv-tokens-error">
-        <span id="kv-context-limit" class="kv-field-hint" data-kv-context-limit></span>
-        <span id="kv-tokens-error" class="kv-field-error" data-kv-validation="tokens" role="alert" hidden></span>
-      </div>
+        <label>
+          <span>Model</span>
+          <select data-kv-input="model"></select>
+        </label>
 
-      <div class="kv-field">
-        <label for="kv-sequences">Sequences</label>
-        <input id="kv-sequences" data-kv-input="sequences" type="number" min="1" step="1" inputmode="numeric" value="1" required aria-describedby="kv-sequences-error">
-        <span id="kv-sequences-error" class="kv-field-error" data-kv-validation="sequences" role="alert" hidden></span>
-      </div>
+        <label data-kv-indexer-control hidden>
+          <span>Indexer precision</span>
+          <select data-kv-input="indexerPrecision"></select>
+        </label>
 
-      <label>
-        <span>KV precision</span>
-        <select data-kv-input="precision"></select>
-      </label>
+        <label class="kv-checkbox-row" data-kv-swa-control hidden>
+          <input data-kv-input="includeSwaCache" type="checkbox">
+          <span data-kv-inline-help="Adds one end-of-sequence SWA snapshot per layer, stored in FP8 with scales. Leave off when the storage path omits SWA and uses approximate bounded replay to restore it.">Include SWA cache</span>
+        </label>
 
-      <label data-kv-indexer-control hidden>
-        <span>Indexer precision</span>
-        <select data-kv-input="indexerPrecision"></select>
-      </label>
+        <label class="kv-checkbox-row" data-kv-draft-control hidden>
+          <input data-kv-input="includeDraftKvCache" type="checkbox">
+          <span data-kv-draft-help data-kv-inline-help="Adds model-specific MTP/draft KV layers when enabled by the serving stack. DeepSeek V4 draft layers use ratio=0 sliding-window cache.">Include draft KV cache</span>
+        </label>
 
-      <label class="kv-checkbox-row" data-kv-swa-control hidden>
-        <input data-kv-input="includeSwaCache" type="checkbox">
-        <span data-kv-inline-help="Adds one end-of-sequence SWA snapshot per layer, stored in FP8 with scales. Leave off when the storage path omits SWA and uses approximate bounded replay to restore it.">Include SWA cache</span>
-      </label>
+        <label class="kv-checkbox-row" data-kv-linear-state-control hidden>
+          <input data-kv-input="includeLinearAttentionState" type="checkbox">
+          <span data-kv-inline-help="Adds model-specific linear-attention recurrent and convolution state. The checkpoint policy controls how many retained states are counted."><span data-kv-linear-state-label>Include linear-attention state</span></span>
+        </label>
 
-      <label class="kv-checkbox-row" data-kv-draft-control hidden>
-        <input data-kv-input="includeDraftKvCache" type="checkbox">
-        <span data-kv-draft-help data-kv-inline-help="Adds model-specific MTP/draft KV layers when enabled by the serving stack. DeepSeek V4 draft layers use ratio=0 sliding-window cache.">Include draft KV cache</span>
-      </label>
+        <label for="kv-recurrent-state-precision" data-kv-recurrent-state-precision-control hidden>
+          <span data-kv-inline-help="Controls recurrent-state storage precision. Convolution state remains BF16 / FP16.">Recurrent state precision</span>
+          <select id="kv-recurrent-state-precision" data-kv-input="recurrentStatePrecision"></select>
+        </label>
 
-      <label class="kv-checkbox-row" data-kv-linear-state-control hidden>
-        <input data-kv-input="includeLinearAttentionState" type="checkbox">
-        <span data-kv-inline-help="Adds model-specific linear-attention recurrent and convolution state. The checkpoint policy controls how many retained states are counted."><span data-kv-linear-state-label>Include linear-attention state</span></span>
-      </label>
+        <label class="kv-checkbox-row" data-kv-sconv-state-control hidden>
+          <input data-kv-input="includeSconvState" type="checkbox">
+          <span data-kv-inline-help="Adds the short-convolution state required to resume a cached Inkling prefix.">Include SConv state</span>
+        </label>
 
-      <label for="kv-recurrent-state-precision" data-kv-recurrent-state-precision-control hidden>
-        <span data-kv-inline-help="Controls recurrent-state storage precision. Convolution state remains BF16 / FP16.">Recurrent state precision</span>
-        <select id="kv-recurrent-state-precision" data-kv-input="recurrentStatePrecision"></select>
-      </label>
+        <fieldset class="kv-policy-group" data-kv-state-policy-control hidden>
+          <legend data-kv-state-policy-label>State Checkpoint Policy:</legend>
+          <label class="kv-radio-row">
+            <input data-kv-input="stateCheckpointPolicyPromptEnd" type="radio" name="stateCheckpointPolicy" value="prompt_end" checked required>
+            <span class="kv-option-label">
+              <span>Prompt-End State</span>
+              <span class="kv-help-target" data-kv-state-prompt-help></span>
+            </span>
+          </label>
+          <label class="kv-radio-row">
+            <input data-kv-input="stateCheckpointPolicyFixedInterval" type="radio" name="stateCheckpointPolicy" value="fixed_interval" required>
+            <span>Fixed Interval Checkpoints</span>
+          </label>
+        </fieldset>
 
-      <label class="kv-checkbox-row" data-kv-sconv-state-control hidden>
-        <input data-kv-input="includeSconvState" type="checkbox">
-        <span data-kv-inline-help="Adds the short-convolution state required to resume a cached Inkling prefix.">Include SConv state</span>
-      </label>
-
-      <fieldset class="kv-policy-group" data-kv-state-policy-control hidden>
-        <legend data-kv-state-policy-label>State Checkpoint Policy:</legend>
-        <label class="kv-radio-row">
-          <input data-kv-input="stateCheckpointPolicyPromptEnd" type="radio" name="stateCheckpointPolicy" value="prompt_end" checked required>
-          <span class="kv-option-label">
-            <span>Prompt-End State</span>
-            <span class="kv-help-target" data-kv-state-prompt-help></span>
+        <div class="kv-field" data-kv-state-checkpoint-control hidden>
+          <span class="kv-control-label">
+            <label for="kv-state-checkpoint-interval" data-kv-state-interval-label>State checkpoint interval</label>
+            <span class="kv-help-target" data-kv-state-interval-help></span>
           </span>
-        </label>
-        <label class="kv-radio-row">
-          <input data-kv-input="stateCheckpointPolicyFixedInterval" type="radio" name="stateCheckpointPolicy" value="fixed_interval" required>
-          <span>Fixed Interval Checkpoints</span>
-        </label>
-      </fieldset>
-
-      <div class="kv-field" data-kv-state-checkpoint-control hidden>
-        <span class="kv-control-label">
-          <label for="kv-state-checkpoint-interval" data-kv-state-interval-label>State checkpoint interval</label>
-          <span class="kv-help-target" data-kv-state-interval-help></span>
-        </span>
-        <input id="kv-state-checkpoint-interval" data-kv-input="stateCheckpointInterval" type="number" min="1" step="1" inputmode="numeric" value="10240" required aria-describedby="kv-interval-error">
-        <span id="kv-interval-error" class="kv-field-error" data-kv-validation="stateCheckpointInterval" role="alert" hidden></span>
+          <input id="kv-state-checkpoint-interval" data-kv-input="stateCheckpointInterval" type="number" min="1" step="1" inputmode="numeric" value="10240" required aria-describedby="kv-interval-error">
+          <span id="kv-interval-error" class="kv-field-error" data-kv-validation="stateCheckpointInterval" role="alert" hidden></span>
+        </div>
       </div>
-
       <div class="kv-cta-note">
         <p>Want to analyze KV cache hit rates of your traces? Try our <a href="https://kvcache.ai/tools/kv-cache-hit-rate-simulator/">KV Cache Hit Rate Simulator</a>.</p>
         <p>Want to scale KV cache storage across your inference cluster? Try <a href="https://github.com/kvcache-ai/Mooncake">Mooncake</a>.</p>
         <p>Found an issue or have feedback? <a href="https://github.com/kvcache-ai/kvcache-blog/issues">Open an issue</a> and let us know.</p>
       </div>
-    </form>
+    </div>
 
-    <div class="kv-results">
-      <p class="kv-result-status" data-kv-result-status role="status" hidden></p>
-      <div class="kv-total-band">
-        <div>
-          <span>Total logical cache size</span>
-          <strong data-kv-output="totalGiB">--</strong>
-        </div>
-        <em data-kv-output="totalGB">= -- GB</em>
+    <div class="kv-dashboard">
+      <div class="kv-summary-heading">
+        <strong data-kv-output="modelLabel"></strong>
+        <span data-kv-output="stateSummary"></span>
       </div>
-      <p class="kv-result-scope">Logical payload across all sequences (TP=1). Excludes model weights, allocator/page padding, and transient runtime buffers.</p>
-      <p class="kv-context-warning" data-kv-context-warning role="status" hidden></p>
 
-      <div class="kv-metric-grid" data-kv-metrics></div>
-
-      <div class="kv-formula-panel">
-        <div class="kv-formula-heading">
-          <span data-kv-output="formulaLabel">--</span>
+      <div class="kv-controls kv-quick-controls">
+        <div class="kv-field">
+          <label for="kv-tokens">Tokens per sequence</label>
+          <div class="kv-token-input">
+            <input id="kv-tokens" data-kv-input="tokens" type="number" min="1" step="1" inputmode="numeric" value="1024" required aria-describedby="kv-context-limit kv-tokens-error">
+            <div class="kv-token-presets" role="group" aria-label="Tokens per sequence presets">
+              <button type="button" data-kv-token-preset="1024">1K</button>
+              <button type="button" data-kv-token-preset="8192">8K</button>
+              <button type="button" data-kv-token-preset="32768">32K</button>
+              <button type="button" data-kv-token-preset="131072">128K</button>
+              <button type="button" data-kv-token-preset="max" aria-describedby="kv-context-limit">Max</button>
+            </div>
+          </div>
+          <span id="kv-context-limit" class="kv-field-hint" data-kv-context-limit></span>
+          <span id="kv-tokens-error" class="kv-field-error" data-kv-validation="tokens" role="alert" hidden></span>
         </div>
-        <div class="kv-formula-list" data-kv-formula-rows>
-          <div class="kv-formula-row">
-            <span class="kv-formula-name">--</span>
-            <span class="kv-formula-equals">=</span>
-            <span class="kv-formula-expression">--</span>
+        <label>
+          <span>KV precision</span>
+          <select data-kv-input="precision"></select>
+        </label>
+        <div class="kv-field">
+          <span class="kv-control-label">
+            <label for="kv-sequences">Sequences</label>
+            <span data-kv-inline-help="Number of sequences cached at the same time."></span>
+          </span>
+          <input id="kv-sequences" data-kv-input="sequences" type="number" min="1" step="1" inputmode="numeric" value="1" list="kv-sequence-options" required aria-describedby="kv-sequences-error">
+          <datalist id="kv-sequence-options">
+            <option value="1"></option><option value="4"></option><option value="8"></option>
+            <option value="16"></option><option value="32"></option><option value="64"></option>
+          </datalist>
+          <span id="kv-sequences-error" class="kv-field-error" data-kv-validation="sequences" role="alert" hidden></span>
+        </div>
+      </div>
+
+      <div class="kv-results">
+        <p class="kv-result-status" data-kv-result-status role="status" hidden></p>
+        <p class="kv-context-warning" data-kv-context-warning role="status" hidden></p>
+        <div class="kv-total-band" aria-live="polite" aria-atomic="true">
+          <div>
+            Total logical cache
+            <strong data-kv-output="totalBinary">--</strong>
+          </div>
+          <div class="kv-workload">
+            <div data-kv-output="workload"></div>
+            <div data-kv-output="perSequence"></div>
           </div>
         </div>
-        <p data-kv-output="cacheNote"></p>
+
+        <div class="kv-composition">
+          <div class="kv-strip" data-kv-strip aria-hidden="true"></div>
+          <div data-kv-metrics></div>
+          <div class="kv-savings" data-kv-output="savings" hidden></div>
+        </div>
+
+        <div class="kv-budget">
+          <label>Cache budget
+            <select data-kv-input="budget">
+              <option value="8">8 GiB</option>
+              <option value="16">16 GiB</option>
+              <option value="24" selected>24 GiB</option>
+              <option value="32">32 GiB</option>
+              <option value="48">48 GiB</option>
+              <option value="80">80 GiB</option>
+              <option value="96">96 GiB</option>
+              <option value="128">128 GiB</option>
+            </select>
+          </label>
+          <span data-kv-output="capacity" aria-live="polite"></span>
+        </div>
+        <div class="kv-result-scope">
+          <div>TP = 1 · Excludes model weights, page padding and runtime buffers.</div>
+          <div data-kv-output="otherMetrics"></div>
+        </div>
+
+        <div class="kv-formula-panel">
+          <div class="kv-formula-heading">
+            <span data-kv-output="formulaLabel">--</span>
+          </div>
+          <div class="kv-formula-list" data-kv-formula-rows>
+            <div class="kv-formula-row">
+              <span class="kv-formula-name">--</span>
+              <span class="kv-formula-equals">=</span>
+              <span class="kv-formula-expression">--</span>
+            </div>
+          </div>
+          <p data-kv-output="cacheNote"></p>
+        </div>
+
+        <div class="kv-breakdown" data-kv-components></div>
+
+        <a class="kv-source-link" data-kv-source-link href="#" rel="noopener" target="_blank">
+          Source: <span data-kv-output="source">--</span>
+        </a>
       </div>
-
-      <div class="kv-breakdown" data-kv-components></div>
-
-      <a class="kv-source-link" data-kv-source-link href="#" rel="noopener" target="_blank">
-        Source: <span data-kv-output="source">--</span>
-      </a>
     </div>
-  </div>
+  </form>
 </section>
 
 <script type="application/json" id="kv-cache-calculator-data">{{ $payload | jsonify | safeJS }}</script>
@@ -144,7 +222,10 @@
 <style>
   .kv-calculator-shell {
     --kv-ink: #0f172a;
-    --kv-muted: #64748b;
+    --kv-muted: #52657b;
+    --kv-sky: #eaf5ff;
+    --kv-accent: #185da9;
+    --kv-surface: #fff;
     --kv-line: #dbe4ee;
     --kv-panel: #f8fafc;
     --kv-blue: #2563eb;
@@ -159,33 +240,105 @@
     display: none !important;
   }
 
+  .page-body:has(#kv-cache-calculator) {
+    margin-top: 0.5rem;
+  }
+
   body:has(#kv-cache-calculator) article > main {
     max-width: 80rem;
   }
 
-  body:has(#kv-cache-calculator) article h1 {
-    text-align: center;
+  .kv-page-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    min-height: 2.5rem;
+    margin: 0.5rem 0 1.5rem;
+  }
+
+  .kv-page-header h1 {
+    display: flex;
+    align-items: center;
+    gap: 0.8rem;
+    margin: 0;
+    font-size: 2rem;
+    font-weight: 700;
+    letter-spacing: -0.044em;
+    line-height: 1.13;
+    color: var(--kv-ink);
+  }
+
+  .kv-page-header h1 svg {
+    flex: none;
   }
 
   .kv-calculator-grid {
     display: grid;
-    grid-template-columns: minmax(16rem, 22rem) minmax(0, 1fr);
+    grid-template-columns: minmax(16rem, 30%) minmax(0, 1fr);
     gap: 1rem;
     align-items: start;
   }
 
-  .kv-controls,
-  .kv-results {
+  .kv-sidebar,
+  .kv-dashboard {
     min-width: 0;
     border: 1px solid var(--kv-line);
-    border-radius: 8px;
+    border-radius: 12px;
+    background: var(--kv-surface);
+    padding: 1.25rem;
+  }
+
+  .kv-sidebar {
     background: var(--kv-panel);
   }
 
   .kv-controls {
     display: grid;
     gap: 0.85rem;
-    padding: 1rem;
+  }
+
+  .kv-controls > *,
+  .kv-token-input > * {
+    min-width: 0;
+  }
+
+  .kv-dashboard {
+    container-type: inline-size;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .kv-summary-heading,
+  .kv-total-band,
+  .kv-budget {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 0.65rem;
+  }
+
+  .kv-summary-heading strong {
+    font-size: 1.2rem;
+    overflow-wrap: anywhere;
+  }
+
+  .kv-summary-heading > span {
+    margin-left: auto;
+    font-size: 0.82rem;
+    color: var(--kv-muted);
+  }
+
+  .kv-quick-controls {
+    grid-template-columns: minmax(22rem, 1fr) minmax(8.5rem, 0.4fr) 7.5rem;
+    align-items: start;
+    margin: 1rem 0;
+  }
+
+  .kv-token-input {
+    display: grid;
+    grid-template-columns: minmax(6rem, 1fr) minmax(15.5rem, 2.6fr);
+    gap: 0.35rem;
   }
 
   .kv-controls label,
@@ -277,17 +430,73 @@
     color: #92400e;
   }
 
+  .kv-token-presets {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 0.3rem;
+  }
+
+  .kv-token-presets button {
+    min-height: 2rem;
+    padding: 0;
+    border: 1px solid var(--kv-line);
+    border-radius: 6px;
+    background: transparent;
+    color: var(--kv-ink);
+    font: inherit;
+    cursor: pointer;
+  }
+
+  .kv-token-presets button:enabled:hover,
+  .kv-token-presets button:focus-visible {
+    border-color: var(--kv-blue);
+  }
+
+  .kv-token-presets button[aria-pressed="true"] {
+    background: var(--kv-sky);
+    border-color: var(--kv-blue);
+    color: var(--kv-accent);
+  }
+
+  .kv-token-presets button:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+
+  @media (pointer: coarse) {
+    .kv-token-presets button {
+      min-height: 2.75rem;
+    }
+  }
+
+  .kv-budget select,
   .kv-controls select,
   .kv-controls input {
     width: 100%;
     min-height: 2.75rem;
-    border: 1px solid #cbd5e1;
+    border: 1px solid var(--kv-line);
     border-radius: 7px;
-    background: #fff;
+    background: var(--kv-surface);
     color: var(--kv-ink);
     font: inherit;
     font-size: 0.95rem;
     padding: 0.55rem 0.7rem;
+  }
+
+  .kv-budget select,
+  .kv-quick-controls select,
+  .kv-quick-controls input {
+    padding: 0.4rem 0.5rem;
+    min-height: 2.35rem;
+    font-size: 0.875rem;
+    font-weight: 550;
+  }
+
+  .kv-quick-controls .kv-help::after {
+    left: auto;
+    right: 0;
+    top: calc(100% + 0.4rem);
+    transform: none;
   }
 
   .kv-controls input[type="checkbox"],
@@ -310,14 +519,14 @@
   .kv-results {
     display: grid;
     gap: 1rem;
-    padding: 1rem;
   }
 
   .kv-results > * {
     min-width: 0;
   }
 
-  .kv-results [hidden],
+  .kv-calculator-shell [hidden],
+  .kv-calculator-shell:not([data-state="ready"]) :is(.kv-share-link, .kv-link-fallback, [data-kv-output="stateSummary"]),
   .kv-calculator-shell[data-state="invalid"] .kv-results > :not([data-kv-result-status]),
   .kv-calculator-shell[data-state="error"] .kv-results > :not([data-kv-result-status]) {
     display: none !important;
@@ -331,73 +540,151 @@
     line-height: 1.5;
   }
 
-  .kv-result-scope { color: var(--kv-muted); }
   .kv-result-status { color: #b91c1c; }
   .kv-context-warning { color: #92400e; }
 
   .kv-total-band {
-    display: flex;
-    justify-content: space-between;
-    gap: 1rem;
-    padding: 1rem;
+    padding: 0.9rem 1rem;
     border-radius: 8px;
-    background: #e0f2fe;
-    border: 1px solid #bae6fd;
-  }
-
-  .kv-total-band span,
-  .kv-metric-grid span {
-    display: block;
-    color: var(--kv-muted);
-    font-size: 0.82rem;
-    font-weight: 650;
+    background: var(--kv-sky);
+    color: var(--kv-accent);
+    font-size: 0.875rem;
+    font-weight: 550;
   }
 
   .kv-total-band strong {
+    color: inherit;
     display: block;
     margin-top: 0.2rem;
-    color: #0c4a6e;
-    font-size: clamp(2rem, 4vw, 3.2rem);
-    line-height: 1;
-    letter-spacing: 0;
-    white-space: nowrap;
+    font-size: clamp(1.6rem, 5cqi, 2.25rem);
+    line-height: 1.2;
+    letter-spacing: -0.03em;
+    overflow-wrap: anywhere;
   }
 
-  .kv-total-band em {
-    align-self: end;
-    color: #0369a1;
-    font-style: normal;
-    font-weight: 700;
-    white-space: nowrap;
+  .kv-workload {
+    text-align: right;
+    line-height: 1.65;
+    overflow-wrap: anywhere;
   }
 
-  .kv-metric-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
-    gap: 0.75rem;
-  }
-
-  .kv-metric-grid div {
-    display: flex;
-    flex-direction: column;
-    min-height: 5rem;
-    padding: 0.85rem;
+  .kv-share-link {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    min-width: 7.25rem;
+    min-height: 2.25rem;
+    padding: 0.25rem 0.55rem;
     border: 1px solid var(--kv-line);
     border-radius: 8px;
-    background: #fff;
+    box-shadow: 0 1px 2px #0f172a09;
+    color: var(--kv-ink);
+    font-size: 0.82rem;
+    font-weight: 650;
+    cursor: pointer;
   }
 
-  .kv-metric-grid span {
-    min-height: 2.15rem;
-    line-height: 1.3;
+  .kv-share-link:hover,
+  .kv-share-link:focus-visible {
+    color: var(--kv-accent);
+    border-color: currentColor;
   }
 
-  .kv-metric-grid strong {
+  .kv-share-link:not([data-copied]) path:last-child,
+  .kv-share-link[data-copied] path:first-child {
+    display: none;
+  }
+
+  .kv-link-fallback {
+    display: grid;
+    margin-bottom: 1rem;
+    gap: 0.35rem;
+    font-size: 0.85rem;
+  }
+
+  .kv-link-fallback input {
+    min-width: 0;
+    padding: 0.5rem;
+    background: var(--kv-panel);
+    border: 1px solid var(--kv-line);
+    border-radius: 6px;
+    color: var(--kv-ink);
+  }
+
+  .kv-strip {
+    display: flex;
+    height: 0.875rem;
+    border-radius: 4px;
+    background: var(--kv-panel);
+    overflow: hidden;
+    margin: 0.25rem 0 0.4rem;
+  }
+
+  .kv-strip > span,
+  .kv-share::before {
+    background: var(--kv-color);
+  }
+
+  .kv-share {
+    display: grid;
+    grid-template-columns: 0.65rem minmax(0, 1fr) auto 3.6rem;
+    align-items: center;
+    gap: 0.55rem;
+    padding: 0.65rem 0;
+    font-weight: 550;
+    font-size: 0.925rem;
+    line-height: 1.45;
+  }
+
+  .kv-share::before {
+    content: "";
+    align-self: start;
+    height: 0.65rem;
+    margin-top: 0.32rem;
+    border-radius: 3px;
+  }
+
+  .kv-share small,
+  .kv-share > span:last-child {
     display: block;
-    margin-top: 0.4rem;
-    font-size: 1.2rem;
-    letter-spacing: 0;
-    white-space: nowrap;
+    font-size: 0.82rem;
+    color: var(--kv-muted);
+    font-weight: 450;
+  }
+
+  .kv-share > span:last-child {
+    text-align: right;
+  }
+
+  .kv-savings {
+    padding-top: 0.3rem;
+    font-size: 0.875rem;
+    font-weight: 550;
+    color: var(--kv-accent);
+  }
+
+  .kv-budget {
+    border-top: 1px solid var(--kv-line);
+    padding-top: 0.9rem;
+    font-size: 0.925rem;
+    font-weight: 550;
+  }
+
+  .kv-budget select {
+    width: auto;
+    margin-left: 0.4rem;
+  }
+
+  .kv-budget [data-over="true"] {
+    color: #a43c13;
+  }
+
+  .kv-result-scope {
+    color: var(--kv-muted);
+    font-size: 0.8rem;
+    overflow-wrap: anywhere;
   }
 
   .kv-help {
@@ -544,7 +831,7 @@
   }
 
   .kv-cta-note {
-    margin-top: 0.1rem;
+    margin-top: 1rem;
     padding-top: 0.85rem;
     border-top: 1px solid var(--kv-line);
     color: var(--kv-muted);
@@ -572,18 +859,22 @@
     text-decoration: underline;
   }
 
-  @media (max-width: 860px) {
-    .kv-total-band {
-      align-items: start;
-      flex-direction: column;
+  @container (max-width: 41rem) {
+    .kv-quick-controls {
+      grid-template-columns: minmax(0, 1fr) minmax(7rem, 0.65fr);
     }
 
-    .kv-calculator-grid {
-      grid-template-columns: 1fr;
+    .kv-quick-controls > :first-child {
+      grid-column: 1 / -1;
     }
 
-    .kv-metric-grid {
-      grid-template-columns: 1fr;
+    .kv-summary-heading > span {
+      order: 1;
+      width: 100%;
+    }
+
+    .kv-summary-heading > span:empty {
+      display: none;
     }
 
     .kv-formula-row {
@@ -593,6 +884,108 @@
 
     .kv-formula-equals {
       display: none;
+    }
+  }
+
+  @container (max-width: 25rem) {
+    .kv-token-input {
+      grid-template-columns: 1fr;
+    }
+
+    .kv-quick-controls {
+      margin: 0.65rem 0;
+    }
+
+    .kv-workload {
+      text-align: left;
+    }
+
+    .kv-share {
+      grid-template-columns: 0.6rem minmax(0, 1fr) auto;
+      gap: 0.15rem 0.4rem;
+      font-size: 0.85rem;
+      overflow-wrap: anywhere;
+    }
+
+    .kv-share > span:first-child {
+      grid-row: span 2;
+    }
+
+    .kv-share > span:last-child {
+      grid-column: 3;
+    }
+  }
+
+  @media (max-width: 680px) {
+    .kv-page-header h1 {
+      gap: 0.45rem;
+      font-size: clamp(1rem, 6.25vw - 0.25rem, 1.6rem);
+    }
+
+    .kv-page-header h1 svg {
+      width: 1.625rem;
+      height: 1.625rem;
+    }
+  }
+
+  @media (max-width: 520px) {
+    .kv-share-link {
+      min-width: 2.5rem;
+      min-height: 2.5rem;
+    }
+
+    .kv-share-link span {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+  }
+
+  @media (max-width: 860px) {
+    .kv-calculator-grid {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .kv-sidebar {
+      display: contents;
+    }
+
+    .kv-cta-note {
+      order: 1;
+      margin: 0;
+    }
+
+    .kv-controls {
+      gap: 0.65rem;
+    }
+
+    .kv-model-controls {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      align-items: start;
+    }
+
+    .kv-model-controls > :nth-child(n+3) {
+      grid-column: 1 / -1;
+    }
+
+    .kv-model-controls [data-kv-recurrent-state-precision-control] {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+    }
+
+    .kv-model-controls [data-kv-recurrent-state-precision-control] select {
+      width: auto;
+      min-height: 2.4rem;
+      padding: 0.4rem;
+    }
+
+    .kv-dashboard {
+      padding: 0.85rem;
     }
 
     .kv-breakdown-row {
@@ -621,10 +1014,11 @@
     --kv-muted: #94a3b8;
     --kv-line: #334155;
     --kv-panel: #111827;
+    --kv-surface: #020617;
+    --kv-sky: #112d48;
+    --kv-accent: #9accff;
   }
 
-  :is(.dark .kv-controls),
-  :is(.dark .kv-results),
   :is(.dark .kv-formula-panel) {
     background: #020617;
   }
@@ -637,14 +1031,10 @@
     border-color: #475569;
   }
 
-  :is(.dark .kv-total-band) {
-    background: #0b1220;
-    border-color: #1d4ed8;
-  }
-
-  :is(.dark .kv-total-band strong),
-  :is(.dark .kv-total-band em) {
-    color: #93c5fd;
+  :is(.dark .kv-budget [data-over="true"]),
+  :is(.dark .kv-field-warning),
+  :is(.dark .kv-context-warning) {
+    color: #ffae8b;
   }
 
   :is(.dark .kv-formula-row) {

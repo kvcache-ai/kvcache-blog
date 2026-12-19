@@ -1,5 +1,7 @@
 ---
 title: 'Home'
+seo:
+  title: '{brand} | Open-source systems and tools for LLM inference'
 date: 2023-10-24
 type: landing
 

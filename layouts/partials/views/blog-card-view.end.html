@@ -1,2 +1,4 @@
   </div>
 </div>
+{{ $script := resources.Get "js/blog-filters.js" | minify | fingerprint }}
+<script defer src="{{ $script.RelPermalink }}"></script>

@@ -1,13 +1,14 @@
 ---
 linkTitle: Projects
 title: Projects
+summary: "Explore Mooncake, KTransformers, and AgentENV for distributed LLM serving, CPU/GPU inference and fine-tuning, and isolated AI agent workloads."
 type: landing
 
 sections:
   - block: collection
     content:
       title: Projects
-      text: Explore our open-source projects focused on KVCache optimization and LLM serving.
+      text: Open-source infrastructure for LLM inference, fine-tuning, and AI agents.
       filters:
         folders:
           - projects
@@ -16,5 +17,7 @@ sections:
       sort_ascending: false
     design:
       view: project-card-view
-      columns: '1'
+      css_class: projects-collection
+      spacing:
+        padding: ["clamp(2rem, 4vw, 3.5rem)", "0", "3rem"]
 ---
