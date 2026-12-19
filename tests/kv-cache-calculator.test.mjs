@@ -6,7 +6,7 @@ import { fileURLToPath } from "node:url";
 import { loadModelsData, selectModels } from "../scripts/lib/kv-cache-lab-traces.mjs";
 
 const require = createRequire(import.meta.url);
-const { calculate, calculateElementsPerSequence, formatBytes, modelFamily, modelsForFamily, precisionOptionIdsForModel, validateCalculatorInputs } = require("../assets/js/kv-cache-calculator.js");
+const { calculate, calculateElementsPerSequence, calculatorUrl, formatBytes, modelFamily, modelsForFamily, precisionOptionIdsForModel, readCalculatorSettings, validateCalculatorInputs } = require("../assets/js/kv-cache-calculator.js");
 
 const bf16 = { precision: "bf16_fp16", indexerPrecision: "bf16_fp16", sequences: 1, tensorParallel: 1 };
 
@@ -20,6 +20,42 @@ function curatedModel(id) {
   assert.ok(model, `Missing curated model: ${id}`);
   return model;
 }
+
+test("calculator links round-trip model IDs, precision, optional caches and checkpoints", () => {
+  const href = "https://example.org/tools/kv-cache-size-calculator/";
+  const base = { tokens: 32768, sequences: 8, precision: "fp8_int8" };
+  for (const settings of [
+    { ...base, model: "Qwen/Qwen-Drive-1.0-4B", includeLinearAttentionState: false },
+    { ...base, model: "kimi-k3", includeLinearAttentionState: true,
+      recurrentStatePrecision: "fp32", stateCheckpointInterval: 4096 },
+    { ...base, model: "deepseek-v4-pro", indexerPrecision: "fp4_int4_g32_s1", includeDraftKvCache: true },
+    { ...base, model: "deepseek-v4.1-flash", includeSwaCache: true, includeDraftKvCache: false },
+    { ...base, model: "inkling", includeSconvState: true, stateCheckpointInterval: 1024 },
+  ]) {
+    const link = calculatorUrl(href, settings, { share: true });
+    assert.deepEqual(readCalculatorSettings(new URL(link).search), settings);
+    assert.equal(calculatorUrl(link, settings), link);
+  }
+});
+
+test("address updates remove stale settings and shared links omit unrelated URL data", () => {
+  const href = "https://example.org/tools/kv-cache-calculator/?ref=blog&model=kimi-k3&linear=1&interval=32#results";
+  const settings = { model: "qwen3-8b", tokens: 8192, sequences: 2, precision: "bf16_fp16" };
+  const address = new URL(calculatorUrl(href, settings));
+  assert.equal(address.searchParams.get("ref"), "blog");
+  assert.equal(address.hash, "#results");
+  assert.deepEqual(readCalculatorSettings(address.search), settings);
+  assert.equal(calculatorUrl(href, settings, { share: true }),
+    "https://example.org/tools/kv-cache-calculator/?model=qwen3-8b&tokens=8192&sequences=2&precision=bf16_fp16");
+});
+
+test("invalid link parameters cannot override numeric or checkbox defaults", () => {
+  for (const value of ["", "-1", "0", "1.5", "9007199254740992", "abc"]) {
+    assert.deepEqual(readCalculatorSettings(`?tokens=${value}&sequences=${value}&interval=${value}&linear=unknown`), {});
+  }
+  assert.deepEqual(readCalculatorSettings("?draft=true&swa=0&other=ignored"),
+    { includeDraftKvCache: true, includeSwaCache: false });
+});
 
 test("calculator form rejects invalid quantities and fixed checkpoint intervals", () => {
   const model = curatedModel("glm-5.3-flash");

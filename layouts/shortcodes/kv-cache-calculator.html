@@ -5,7 +5,7 @@
 
 <section id="kv-cache-calculator" class="kv-calculator-shell" data-state="loading">
   <div class="kv-calculator-grid">
-    <form class="kv-controls" onsubmit="return false;">
+    <form class="kv-controls" autocomplete="off" onsubmit="return false;">
       <label>
         <span>Model family</span>
         <select data-kv-input="modelFamily"></select>
@@ -110,8 +110,20 @@
           <span>Total logical cache size</span>
           <strong data-kv-output="totalBinary">--</strong>
         </div>
-        <em data-kv-output="totalDecimal">= --</em>
+        <div class="kv-total-actions">
+          <button class="kv-copy-link" data-kv-copy-link type="button" disabled>
+            <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+              <path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/>
+            </svg>
+            <span aria-live="polite">Copy Link</span>
+          </button>
+          <em data-kv-output="totalDecimal">= --</em>
+        </div>
       </div>
+      <label class="kv-link-fallback" data-kv-link-fallback hidden>
+        Copy this link manually
+        <input type="text" readonly>
+      </label>
       <p class="kv-result-scope">Logical payload across all sequences (TP=1). Excludes model weights, allocator/page padding, and transient runtime buffers.</p>
       <p class="kv-context-warning" data-kv-context-warning role="status" hidden></p>
 
@@ -393,15 +405,16 @@
 
   .kv-total-band {
     display: flex;
+    flex-wrap: wrap;
     justify-content: space-between;
-    gap: 1rem;
+    gap: 0.75rem;
     padding: 1rem;
     border-radius: 8px;
     background: #e0f2fe;
     border: 1px solid #bae6fd;
   }
 
-  .kv-total-band span,
+  .kv-total-band > div > span,
   .kv-metric-grid span {
     display: block;
     color: var(--kv-muted);
@@ -419,9 +432,52 @@
     white-space: nowrap;
   }
 
-  .kv-total-band em {
-    align-self: end;
+  .kv-total-actions {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 0.25rem;
     color: #0369a1;
+  }
+
+  .kv-copy-link {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.35rem;
+    min-width: 6.5rem;
+    min-height: 2rem;
+    padding: 0.25rem 0.55rem;
+    border: 1px solid #7dd3fc;
+    border-radius: 6px;
+    color: inherit;
+    font-size: 0.82rem;
+    font-weight: 650;
+    cursor: pointer;
+  }
+
+  .kv-copy-link:hover,
+  .kv-copy-link:focus-visible {
+    border-color: currentColor;
+  }
+
+  .kv-link-fallback {
+    display: grid;
+    gap: 0.35rem;
+    font-size: 0.85rem;
+  }
+
+  .kv-link-fallback input {
+    min-width: 0;
+    padding: 0.5rem;
+    background: var(--kv-panel);
+    border: 1px solid var(--kv-line);
+    border-radius: 6px;
+    color: var(--kv-ink);
+  }
+
+  .kv-total-band em {
     font-style: normal;
     font-weight: 700;
     white-space: nowrap;
@@ -630,8 +686,13 @@
 
   @media (max-width: 860px) {
     .kv-total-band {
-      align-items: start;
       flex-direction: column;
+    }
+
+    .kv-total-actions {
+      flex-direction: row-reverse;
+      flex-wrap: wrap-reverse;
+      align-items: center;
     }
 
     .kv-calculator-grid {
@@ -699,7 +760,7 @@
   }
 
   :is(.dark .kv-total-band strong),
-  :is(.dark .kv-total-band em) {
+  :is(.dark .kv-total-actions) {
     color: #93c5fd;
   }
 

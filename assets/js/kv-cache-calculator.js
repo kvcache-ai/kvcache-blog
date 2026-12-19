@@ -3109,6 +3109,128 @@
     return input && input.checked;
   }
 
+  // The model determines the family. An absent interval means prompt-end only.
+  const URL_FIELDS = {
+    model: "model",
+    tokens: "tokens",
+    sequences: "sequences",
+    precision: "precision",
+    indexerPrecision: "indexer",
+    includeSwaCache: "swa",
+    includeDraftKvCache: "draft",
+    includeLinearAttentionState: "linear",
+    recurrentStatePrecision: "recurrent",
+    includeSconvState: "sconv",
+    stateCheckpointInterval: "interval",
+  };
+
+  function readCalculatorSettings(search) {
+    const params = new URLSearchParams(search);
+    const settings = {};
+    for (const [field, key] of Object.entries(URL_FIELDS)) {
+      const value = params.get(key);
+      if (!value) continue;
+      if (["tokens", "sequences", "stateCheckpointInterval"].includes(field)) {
+        if (/^\d+$/.test(value) && Number.isSafeInteger(Number(value)) && Number(value) > 0) {
+          settings[field] = Number(value);
+        }
+      } else if (field.startsWith("include")) {
+        if (["1", "0", "true", "false"].includes(value)) settings[field] = toBoolean(value);
+      } else {
+        settings[field] = value;
+      }
+    }
+    return settings;
+  }
+
+  function calculatorUrl(href, settings, { share = false } = {}) {
+    const url = new URL(href);
+    if (share) {
+      url.search = "";
+      url.hash = "";
+    }
+    for (const [field, key] of Object.entries(URL_FIELDS)) {
+      const value = settings[field];
+      if (value === undefined) url.searchParams.delete(key);
+      else url.searchParams.set(key, typeof value === "boolean" ? Number(value) : value);
+    }
+    return url.href;
+  }
+
+  function restoreCalculatorSettings(root, inputs, model, settings) {
+    for (const [field, value] of Object.entries(settings)) {
+      const input = inputs[field];
+      if (field === "model" || field === "stateCheckpointInterval") continue;
+      if (input.type === "checkbox") {
+        if (!input.closest("[hidden]")) input.checked = value;
+      } else if (!input.options || Array.from(input.options).some((option) => option.value === value)) {
+        input.value = value;
+      }
+    }
+    // Enabling state storage can reveal and initialize a model's checkpoint controls.
+    syncStateCheckpointControl(root, model);
+    if (settings.stateCheckpointInterval && !inputs.stateCheckpointPolicyFixedInterval.closest("[hidden]")) {
+      inputs.stateCheckpointPolicyFixedInterval.checked = true;
+      inputs.stateCheckpointInterval.value = settings.stateCheckpointInterval;
+    }
+  }
+
+  function setupCalculatorLink(root, inputs) {
+    const button = root.querySelector("[data-kv-copy-link]");
+    const label = button.querySelector("span");
+    const fallback = root.querySelector("[data-kv-link-fallback]");
+    let link = "";
+    let resetTimer;
+
+    button.addEventListener("click", async () => {
+      const copiedLink = link;
+      try {
+        await navigator.clipboard.writeText(copiedLink);
+        if (link !== copiedLink) return;
+        fallback.hidden = true;
+        label.textContent = "Copied!";
+        clearTimeout(resetTimer);
+        resetTimer = setTimeout(() => { label.textContent = "Copy Link"; }, 2000);
+      } catch {
+        if (link !== copiedLink) return;
+        const input = fallback.querySelector("input");
+        fallback.hidden = false;
+        input.value = copiedLink;
+        input.focus();
+        input.select();
+      }
+    });
+
+    return function syncLink(updateAddress) {
+      const settings = {};
+      for (const field of Object.keys(URL_FIELDS)) {
+        const input = inputs[field];
+        // The breakdown reports bytes per checkpoint even when state storage is off.
+        const control = field === "recurrentStatePrecision" ? inputs.includeLinearAttentionState : input;
+        if (control.closest("[hidden]")) continue;
+        if (input.type === "checkbox") settings[field] = input.checked;
+        else if (input.type === "number") settings[field] = input.valueAsNumber;
+        else settings[field] = input.value;
+      }
+      const nextLink = calculatorUrl(location.href, settings, { share: true });
+      if (nextLink !== link) {
+        link = nextLink;
+        button.disabled = false;
+        fallback.hidden = true;
+        label.textContent = "Copy Link";
+      }
+      if (!updateAddress) return;
+      const address = calculatorUrl(location.href, settings);
+      if (address !== location.href) {
+        try {
+          history.replaceState(history.state, "", address);
+        } catch {
+          // Embedders may restrict history changes. Copy Link still works.
+        }
+      }
+    };
+  }
+
   function addInputListeners(inputs, update) {
     Object.values(inputs).forEach((input) => {
       if (
@@ -3174,6 +3296,10 @@
       syncSconvStateControl(root, model);
       syncStateCheckpointControl(root, model);
     }
+
+    const settings = readCalculatorSettings(location.search);
+    const syncLink = setupCalculatorLink(root, inputs);
+    let updateAddress = Object.keys(settings).length > 0;
 
     function update() {
       try {
@@ -3245,12 +3371,16 @@
         if (source) source.href = model.source_url;
         renderComponents(root, result);
         setResultStatus(root, "ready");
+        syncLink(updateAddress);
+        updateAddress = true;
       } catch (error) {
         setResultStatus(root, "error", `Calculation failed: ${error.message}`);
       }
     }
 
-    const defaultModelId = inputs.model.value || DEFAULT_MODEL_ID;
+    const defaultModelId = models.some((model) => model.id === settings.model)
+      ? settings.model
+      : DEFAULT_MODEL_ID;
     const defaultModel = modelById(models, defaultModelId);
     populateModelFamilies(inputs.modelFamily, models, modelFamily(defaultModel));
     populateModelsForFamily(inputs.model, models, selectedFamily(), defaultModelId);
@@ -3285,6 +3415,7 @@
     addInputListeners(inputs, update);
 
     syncModelDefaults();
+    restoreCalculatorSettings(root, inputs, defaultModel, settings);
     update();
   }
 
@@ -3297,11 +3428,13 @@
     BYTES_PER_GIB,
     calculate,
     calculateElementsPerSequence,
+    calculatorUrl,
     expandModelCatalog,
     formatBytes,
     modelFamily,
     modelsForFamily,
     precisionOptionIdsForModel,
+    readCalculatorSettings,
     validateCalculatorInputs,
     mount,
   };
