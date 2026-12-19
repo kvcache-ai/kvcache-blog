@@ -43,6 +43,7 @@ header:
     show_theme_chooser: false
     show_translations: false
     x_url: "https://x.com/KVCache_AI"
+    linkedin_url: "https://linkedin.com/m/company/kvcache-ai/"
 
 # Site footer
 footer:
