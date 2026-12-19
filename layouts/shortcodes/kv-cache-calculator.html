@@ -167,12 +167,21 @@
     display: none !important;
   }
 
+  .page-body:has(#kv-cache-calculator) {
+    margin-top: 0.5rem;
+  }
+
   body:has(#kv-cache-calculator) article > main {
     max-width: 80rem;
   }
 
   body:has(#kv-cache-calculator) article h1 {
     text-align: center;
+  }
+
+  /* The article template reserves space for metadata even when it is empty. */
+  body:has(#kv-cache-calculator) article > main > h1 + .mb-16 {
+    margin-block: 0.75rem;
   }
 
   .kv-calculator-grid {
