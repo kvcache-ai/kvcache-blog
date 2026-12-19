@@ -19,6 +19,13 @@
       <div class="kv-field">
         <label for="kv-tokens">Tokens per sequence</label>
         <input id="kv-tokens" data-kv-input="tokens" type="number" min="1" step="1" inputmode="numeric" value="1024" required aria-describedby="kv-context-limit kv-tokens-error">
+        <div class="kv-token-presets" role="group" aria-label="Tokens per sequence presets">
+          <button type="button" data-kv-token-preset="1024">1K</button>
+          <button type="button" data-kv-token-preset="8192">8K</button>
+          <button type="button" data-kv-token-preset="32768">32K</button>
+          <button type="button" data-kv-token-preset="131072">128K</button>
+          <button type="button" data-kv-token-preset="max" aria-describedby="kv-context-limit">Max</button>
+        </div>
         <span id="kv-context-limit" class="kv-field-hint" data-kv-context-limit></span>
         <span id="kv-tokens-error" class="kv-field-error" data-kv-validation="tokens" role="alert" hidden></span>
       </div>
@@ -100,9 +107,9 @@
       <div class="kv-total-band">
         <div>
           <span>Total logical cache size</span>
-          <strong data-kv-output="totalGiB">--</strong>
+          <strong data-kv-output="totalBinary">--</strong>
         </div>
-        <em data-kv-output="totalGB">= -- GB</em>
+        <em data-kv-output="totalDecimal">= --</em>
       </div>
       <p class="kv-result-scope">Logical payload across all sequences (TP=1). Excludes model weights, allocator/page padding, and transient runtime buffers.</p>
       <p class="kv-context-warning" data-kv-context-warning role="status" hidden></p>
@@ -275,6 +282,45 @@
 
   .kv-field-warning {
     color: #92400e;
+  }
+
+  .kv-token-presets {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 0.3rem;
+  }
+
+  .kv-token-presets button {
+    min-height: 2rem;
+    padding: 0;
+    border: 1px solid var(--kv-line);
+    border-radius: 6px;
+    background: transparent;
+    color: var(--kv-ink);
+    font: inherit;
+    cursor: pointer;
+  }
+
+  .kv-token-presets button:enabled:hover,
+  .kv-token-presets button:focus-visible {
+    border-color: var(--kv-blue);
+  }
+
+  .kv-token-presets button[aria-pressed="true"] {
+    background: var(--kv-blue);
+    border-color: var(--kv-blue);
+    color: white;
+  }
+
+  .kv-token-presets button:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+
+  @media (pointer: coarse) {
+    .kv-token-presets button {
+      min-height: 2.75rem;
+    }
   }
 
   .kv-controls select,

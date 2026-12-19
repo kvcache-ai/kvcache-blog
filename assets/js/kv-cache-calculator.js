@@ -9,7 +9,6 @@
 
   const BYTES_PER_GB = 1e9;
   const BYTES_PER_GIB = 1024 ** 3;
-  const RESULT_DIGITS = 5;
   const QWEN_LINEAR_CONV_BYTES_PER_ELEMENT = 2;
   const QWEN_LINEAR_RECURRENT_BYTES_PER_ELEMENT = 4;
   const QSA_PENDING_KEY_BYTES_PER_ELEMENT = 2;
@@ -2513,17 +2512,18 @@
   }
 
   function formatNumber(value, digits) {
-    return Number(value).toLocaleString(undefined, {
-      maximumFractionDigits: digits,
-      minimumFractionDigits: digits,
-    });
+    return Number(value).toLocaleString(undefined, { maximumFractionDigits: digits });
   }
 
-  function formatBytes(bytes) {
-    if (bytes >= BYTES_PER_GIB) return `${formatNumber(bytes / BYTES_PER_GIB, RESULT_DIGITS)} GiB`;
-    if (bytes >= 1024 ** 2) return `${formatNumber(bytes / 1024 ** 2, RESULT_DIGITS)} MiB`;
-    if (bytes >= 1024) return `${formatNumber(bytes / 1024, RESULT_DIGITS)} KiB`;
-    return `${formatNumber(bytes, RESULT_DIGITS)} B`;
+  function formatBytes(bytes, { decimal = false } = {}) {
+    const base = decimal ? 1000 : 1024;
+    const units = decimal ? ["B", "kB", "MB", "GB", "TB", "PB"] : ["B", "KiB", "MiB", "GiB", "TiB", "PiB"];
+    let unit = 0;
+    while (bytes >= base && unit < units.length - 1) {
+      bytes /= base;
+      unit++;
+    }
+    return `${formatNumber(bytes, 2)} ${units[unit]}`;
   }
 
   function modelFamily(model) {
@@ -2587,6 +2587,17 @@
     }
     const context = root.querySelector("[data-kv-context-limit]");
     const limit = validation.contextLimit === null ? null : formatNumber(validation.contextLimit, 0);
+    let matched = false;
+    root.querySelectorAll("[data-kv-token-preset]").forEach((button) => {
+      const preset = button.dataset.kvTokenPreset;
+      const tokens = preset === "max" ? validation.contextLimit : Number(preset);
+      button.value = tokens === null ? "" : String(tokens);
+      button.disabled = tokens === null || (validation.contextLimit !== null && tokens > validation.contextLimit);
+      // Max may coincide with a fixed preset. Highlight only the first match.
+      const active = !matched && !button.disabled && inputs.tokens.valueAsNumber === tokens;
+      button.setAttribute("aria-pressed", String(active));
+      if (active) matched = true;
+    });
     if (context) {
       context.textContent = limit === null ? "Model context limit not specified." : `Configured max context: ${limit} tokens.${validation.contextExceeded ? " Requested tokens exceed this limit." : ""}`;
       context.classList.toggle("kv-field-warning", validation.contextExceeded);
@@ -3223,8 +3234,8 @@
           },
         );
 
-        setText(root, "[data-kv-output='totalGiB']", `${formatNumber(result.totalGiB, RESULT_DIGITS)} GiB`);
-        setText(root, "[data-kv-output='totalGB']", `= ${formatNumber(result.totalGB, RESULT_DIGITS)} GB`);
+        setText(root, "[data-kv-output='totalBinary']", formatBytes(result.totalBytes));
+        setText(root, "[data-kv-output='totalDecimal']", `= ${formatBytes(result.totalBytes, { decimal: true })}`);
         renderMetrics(root, result);
         setText(root, "[data-kv-output='formulaLabel']", result.elementPlan.formulaLabel);
         renderFormulaRows(root, result.elementPlan);
@@ -3264,6 +3275,12 @@
         );
       }
       update();
+    });
+    root.querySelectorAll("[data-kv-token-preset]").forEach((button) => {
+      button.addEventListener("click", () => {
+        inputs.tokens.value = button.value;
+        update();
+      });
     });
     addInputListeners(inputs, update);
 

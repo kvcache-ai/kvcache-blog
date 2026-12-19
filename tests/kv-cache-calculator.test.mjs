@@ -2600,9 +2600,20 @@ test("model family grouping orders releases newest first, preserving ties and pl
   ]);
 });
 
-test("display byte formatter keeps five decimal places", () => {
-  assert.equal(formatBytes(1024), "1.00000 KiB");
-  assert.equal(formatBytes(1024 ** 3), "1.00000 GiB");
+test("cache sizes use binary units with at most two decimal places", () => {
+  assert.equal(formatBytes(0), "0 B");
+  assert.equal(formatBytes(1024), "1 KiB");
+  assert.equal(formatBytes(1536), "1.5 KiB");
+  assert.equal(formatBytes(27 * 1024 ** 2), "27 MiB");
+  assert.equal(formatBytes(1024 ** 3), "1 GiB");
+  assert.equal(formatBytes(1024 ** 4), "1 TiB");
+});
+
+test("Kimi K3 default total uses the same byte count for binary and decimal units", () => {
+  const { totalBytes } = calculate(kimiK3, { ...bf16, tokens: 1024, includeLinearAttentionState: true });
+  assert.equal(formatBytes(totalBytes), "455.55 MiB");
+  assert.equal(formatBytes(totalBytes, { decimal: true }), "477.68 MB");
+  assert.equal(formatBytes(1e9, { decimal: true }), "1 GB");
 });
 
 test("Kimi K3 KDA recurrent state follows the recurrent-state precision selector", () => {
