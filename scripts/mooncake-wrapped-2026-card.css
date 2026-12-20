@@ -1,0 +1,16 @@
+/* For media/share.jpg only. Apply to the English landing page at 1200 × 630
+   with JavaScript disabled, wait for fonts, then capture the viewport at 1x. */
+.settings, footer, noscript { display: none }
+body { display: block }
+header { padding: 38px 0 0 80px }
+.brand { font-size: 24px }
+#landing { margin: 25px 0 0 80px; width: 520px }
+.year { font-size: 22px }
+h1 { font-size: 124px; margin: 6px 0 24px -3px }
+.intro { font-size: 23px; margin: 0 0 20px; color: var(--paper); text-shadow: 0 2px 8px #071023 }
+#lookup { font-size: 18px }
+.recap-options { margin-top: 9px }
+#community { font-size: 17px; text-shadow: 0 2px 6px #071023 }
+#cover { height: 675px; bottom: -45px; mask-image: none }
+.universe::after { background: linear-gradient(90deg, #03091970, transparent 57%) }
+* { animation: none !important }
