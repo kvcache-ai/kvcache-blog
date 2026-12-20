@@ -2,6 +2,7 @@
 title: "KTransformers + LLaMA-Factory + SGLang: Low-Cost Local Fine-Tuning and Inference"
 summary: "A low-cost, low-memory end-to-end fine-tuning and inference workflow for large MoE models with KTransformers, LLaMA-Factory, and SGLang."
 date: 2025-11-01
+math: true
 authors:
   - KTransformers Team
 tags:
