@@ -3,16 +3,16 @@
 
 main:
   - name: Home
-    url: /
+    pageRef: /
     weight: 10
   - name: Projects
-    url: projects/
+    pageRef: /projects
     weight: 20
   - name: Tools
-    url: tools/
+    pageRef: /tools
     weight: 30
   - name: Blog
-    url: blog/
+    pageRef: /blog
     weight: 40
     # - name: Community
   #   url: community/
