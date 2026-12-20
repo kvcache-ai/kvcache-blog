@@ -21,7 +21,7 @@
     </section>
 
     <section id="tools" aria-labelledby="home-tools-title">
-      <h2 id="home-tools-title">KV cache tools</h2>
+      <h2 id="home-tools-title">Tools</h2>
       <div class="home-tools">
         {{ range sort (site.GetPage "/tools").RegularPages "Params.home_weight" "desc" }}
           <a href="{{ .RelPermalink }}">
