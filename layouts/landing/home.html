@@ -18,6 +18,20 @@
         {{ partial "views/project-card-view.html" (dict "item" . "compact" true) }}
       {{ end }}
       {{ partial "views/project-card-view.end.html" . }}
+
+      {{ with site.GetPage "/projects/mooncake" }}
+        {{ $project := .Title }}
+        {{ with .Params.highlight }}
+          <div class="home-wrapped">
+            <img src="{{ path.Join .url "media/moon.webp" | relURL }}" alt="" width="1672" height="941">
+            <div>
+              <h3><span class="wrapped-badge">Event</span> {{ $project }} <span class="wrapped-name">{{ .name }}</span></h3>
+              <p>Turn your GitHub contributions into a mooncake.</p>
+            </div>
+            <a class="wrapped-link" href="{{ .url | relURL }}">Unwrap your year {{ $arrow }}</a>
+          </div>
+        {{ end }}
+      {{ end }}
     </section>
 
     <section id="tools" aria-labelledby="home-tools-title">
