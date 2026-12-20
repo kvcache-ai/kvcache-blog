@@ -1,0 +1,12 @@
+{{ define "main" }}
+<main class="not-found flex h-full flex-col items-center justify-center text-center">
+  <h1 class="text-xl font-medium">
+    <span class="block font-bold tracking-tight">404</span>
+    {{ i18n "page_not_found" }}
+  </h1>
+  <a class="mt-6 inline-flex items-center gap-2 font-medium" href="{{ site.Home.RelPermalink }}">
+    {{ partial "functions/get_icon" (dict "name" "arrow-left" "attributes" `width="18" height="18" aria-hidden="true"`) }}
+    Back to home
+  </a>
+</main>
+{{ end }}

@@ -221,6 +221,28 @@ article main > h1 {
   color: #9ca3af;
 }
 
+/* 404 page */
+.not-found {
+  padding: 1rem 1rem 5rem;
+  color: #475569;
+}
+
+.not-found h1 span {
+  margin-bottom: 0.75rem;
+  color: #12162d;
+  font-size: clamp(4rem, 10vw, 5rem);
+  line-height: 1;
+}
+
+.not-found a {
+  color: #8124ba;
+}
+
+.not-found a:hover {
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
 /* Site navigation */
 #site-header {
   --nav-ink: #1e293b;

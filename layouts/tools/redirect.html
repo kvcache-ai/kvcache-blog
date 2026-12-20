@@ -1,0 +1,19 @@
+{{- $target := site.GetPage .Params.redirect_to -}}
+{{- if not $target -}}
+  {{- errorf "Missing tool redirect target %q for %s" .Params.redirect_to .RelPermalink -}}
+{{- end -}}
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <title>Redirecting to {{ $target.Title }}</title>
+    <link rel="canonical" href="{{ $target.Permalink }}">
+    <script>
+      location.replace({{ $target.RelPermalink }} + location.search + location.hash);
+    </script>
+    <noscript><meta http-equiv="refresh" content="0; url={{ $target.RelPermalink }}"></noscript>
+  </head>
+  <body>
+    <a href="{{ $target.RelPermalink }}">{{ $target.Title }}</a>
+  </body>
+</html>
