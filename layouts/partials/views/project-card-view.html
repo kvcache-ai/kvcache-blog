@@ -13,12 +13,12 @@
 
   <div class="project-body">
     <div class="project-heading">
-      <h2>
+      {{ if .compact }}<h3 class="project-title">{{ else }}<h2 class="project-title">{{ end }}
         <a href="{{ $url }}" {{ if (urls.Parse $url).IsAbs }}{{ $external }}{{ end }}>
           {{ $item.Title }}
           {{ partial "functions/get_icon" (dict "name" "arrow-up-right" "attributes" $icon) }}
         </a>
-      </h2>
+      {{ if .compact }}</h3>{{ else }}</h2>{{ end }}
       {{ with $repo }}
         {{ $snapshot := site.Data.project_stars }}
         <a class="project-stars" href="{{ $github }}/stargazers" {{ $external }}
@@ -33,37 +33,39 @@
     </div>
 
     <p class="project-summary">{{ ($item.Params.summary | default $item.Summary) | plainify | htmlUnescape | chomp }}</p>
-    {{ if or $item.Params.partner $item.Params.highlight }}
-      <div class="project-notes">
-        {{ with $item.Params.partner }}
-          <span>Made with <a href="{{ .url }}" {{ $external }}>
-            {{ with resources.Get (printf "media/%s" .logo) }}
-              <img src="{{ (.Resize "36x").RelPermalink }}" width="16" height="16" alt="">
-            {{ end }}
-            {{ .name }}</a></span>
+    {{ if not .compact }}
+      {{ if or $item.Params.partner $item.Params.highlight }}
+        <div class="project-notes">
+          {{ with $item.Params.partner }}
+            <span>Made with <a href="{{ .url }}" {{ $external }}>
+              {{ with resources.Get (printf "media/%s" .logo) }}
+                <img src="{{ (.Resize "36x").RelPermalink }}" width="16" height="16" alt="">
+              {{ end }}
+              {{ .name }}</a></span>
+          {{ end }}
+          {{ with $item.Params.highlight }}
+            <a href="{{ .url | relURL }}" class="project-highlight">
+              {{ partial "functions/get_icon" (dict "name" "sparkles" "attributes" $icon) }}
+              {{ .name }}
+            </a>
+          {{ end }}
+        </div>
+      {{ end }}
+
+      <div class="project-actions">
+        {{ with $github }}
+          <a href="{{ . }}" class="project-github" {{ $external }}>
+            {{ partial "functions/get_icon" (dict "name" "brands/github" "attributes" $icon) }}
+            View on GitHub
+          </a>
         {{ end }}
-        {{ with $item.Params.highlight }}
-          <a href="{{ .url | relURL }}" class="project-highlight">
-            {{ partial "functions/get_icon" (dict "name" "sparkles" "attributes" $icon) }}
-            {{ .name }}
+        {{ with $item.Params.doc_link }}
+          <a href="{{ . }}" {{ if (urls.Parse .).IsAbs }}{{ $external }}{{ end }}>
+            {{ partial "functions/get_icon" (dict "name" "book-open" "attributes" $icon) }}
+            Documentation
           </a>
         {{ end }}
       </div>
     {{ end }}
-
-    <div class="project-actions">
-      {{ with $github }}
-        <a href="{{ . }}" class="project-github" {{ $external }}>
-          {{ partial "functions/get_icon" (dict "name" "brands/github" "attributes" $icon) }}
-          View on GitHub
-        </a>
-      {{ end }}
-      {{ with $item.Params.doc_link }}
-        <a href="{{ . }}" {{ if (urls.Parse .).IsAbs }}{{ $external }}{{ end }}>
-          {{ partial "functions/get_icon" (dict "name" "book-open" "attributes" $icon) }}
-          Documentation
-        </a>
-      {{ end }}
-    </div>
   </div>
 </article>

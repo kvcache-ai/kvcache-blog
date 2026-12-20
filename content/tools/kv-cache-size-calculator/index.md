@@ -6,6 +6,8 @@ summary: "KV Cache Size Calculator. Estimate KV cache capacity for common produc
 seo:
   title: "KV Cache Size Calculator"
   image: social/size-calculator.png
+home_icon: calculator
+home_summary: Estimate memory use by model, context length, precision, and number of sequences.
 home_weight: 100
 show_date_updated: false
 show_breadcrumb: false

@@ -1,0 +1,59 @@
+{{ define "main" }}
+{{ $styles := resources.Get "css/home.css" | minify | fingerprint }}
+<link rel="stylesheet" href="{{ $styles.RelPermalink }}">
+{{ $icon := `width="18" height="18" aria-hidden="true"` }}
+{{ $arrow := partial "functions/get_icon" (dict "name" "arrow-right" "attributes" $icon) }}
+
+<main class="kv-home">
+  <div class="home-intro">
+    <h1>{{ .Params.headline }} <span>{{ .Params.highlight }}</span></h1>
+    <p>{{ .Params.intro }}</p>
+  </div>
+
+  <div class="home-content">
+    <section aria-labelledby="home-projects-title">
+      <h2 id="home-projects-title">Projects</h2>
+      {{ partial "views/project-card-view.start.html" . }}
+      {{ range sort (where (site.GetPage "/projects").RegularPages "Params.showathome" true) "Params.home_weight" "desc" }}
+        {{ partial "views/project-card-view.html" (dict "item" . "compact" true) }}
+      {{ end }}
+      {{ partial "views/project-card-view.end.html" . }}
+    </section>
+
+    <section id="tools" aria-labelledby="home-tools-title">
+      <h2 id="home-tools-title">KV cache tools</h2>
+      <div class="home-tools">
+        {{ range sort (site.GetPage "/tools").RegularPages "Params.home_weight" "desc" }}
+          <a href="{{ .RelPermalink }}">
+            <span class="home-tool-icon">
+              {{ partial "functions/get_icon" (dict "name" (.Params.home_icon | default "wrench-screwdriver") "attributes" `width="24" height="24" aria-hidden="true"`) }}
+            </span>
+            <div>
+              <h3>{{ .Title }}</h3>
+              <p>{{ .Params.home_summary | default .Summary }}</p>
+            </div>
+            {{ $arrow }}
+          </a>
+        {{ end }}
+      </div>
+    </section>
+
+    {{ with site.GetPage "/blog" }}
+      <section aria-labelledby="home-blog-title">
+        <div class="home-blog-head">
+          <h2 id="home-blog-title">Latest articles</h2>
+          <a href="{{ .RelPermalink }}">View all {{ $arrow }}</a>
+        </div>
+        {{ range first 3 .RegularPages.ByDate.Reverse }}
+          <a class="home-post" href="{{ .RelPermalink }}">
+            <time datetime="{{ .Date.Format "2006-01-02" }}">{{ .Date.Format "Jan 2, 2006" }}</time>
+            <h3>{{ .Title }}</h3>
+            <span>{{ .ReadingTime }} {{ i18n "minute_read" }}</span>
+            {{ $arrow }}
+          </a>
+        {{ end }}
+      </section>
+    {{ end }}
+  </div>
+</main>
+{{ end }}
