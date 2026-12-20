@@ -18,7 +18,7 @@
       <div class="md:w-3/4 flex flex-col justify-center text-center mt-4 md:mt-0">
         {{ with $block.content.title }}<h1 class="text-4xl text-center text-md-left md:text-4xl font-bold tracking-tight text-gray-900 dark:text-gray-100 mb-8 main-project-title">{{ . | markdownify }}</h1>{{end}}
         {{ with $block.content.text }}
-        <div class="text-base text-center text-md-left md:text-lg leading-8 text-gray-600 dark:text-gray-300 space-y-4 [&_p]:m-0">
+        <div class="hero-description text-base md:text-lg leading-8 text-gray-600 dark:text-gray-300">
           {{ . | $page.RenderString | emojify }}
         </div>
         {{end}}
@@ -60,6 +60,12 @@
 
 </div>
 <style>
+  .hero-description {
+    text-align: left;
+  }
+  .hero-description p + p {
+    margin-top: 1rem;
+  }
   .logo-box {
     width: 26rem;
     display: flex;

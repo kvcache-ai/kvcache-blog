@@ -1,6 +1,6 @@
 <header id="site-header" class="header">
-  <nav class="navbar px-3 flex justify-left">
-    <div class="order-0 h-100">
+  <nav class="navbar site-bar" aria-label="Main">
+    <div class="site-brand">
       <!-- Brand -->
       <a class="navbar-brand" href="{{ site.Home.RelPermalink }}" title="{{ site.Title }}">
         {{- $logo_filename := site.Params.header.navbar.logo.filename -}}
@@ -19,7 +19,7 @@
                 width="{{ $logo_img.Width }}"
                 height="{{ $logo_img.Height }}"
                 src="{{ $logo_img.RelPermalink }}"
-                alt="{{ site.Title }}" />
+                alt="{{ if not site.Params.header.navbar.logo.text }}{{ site.Title }}{{ end }}" />
             {{end}}
           {{ else }}
             {{ warnf "Logo `%s` not found in `assets/media/` folder" $logo_filename }}
@@ -28,97 +28,20 @@
         {{ with site.Params.header.navbar.logo.text }}{{.}}{{end}}
       </a>
     </div>
-    <!-- Mobile menu -->
-    <input id="nav-toggle" type="checkbox" class="hidden" />
-    <label
-      for="nav-toggle"
-      class="order-3 cursor-pointer flex items-center lg:hidden text-dark dark:text-white lg:order-1">
-      <svg id="show-button" class="h-6 fill-current block" viewBox="0 0 20 20">
-        <title>Open Menu</title>
-        <path d="M0 3h20v2H0V3z m0 6h20v2H0V9z m0 6h20v2H0V0z"></path>
-      </svg>
-      <svg id="hide-button" class="h-6 fill-current hidden" viewBox="0 0 20 20">
-        <title>Close Menu</title>
-        <polygon
-          points="11 9 22 9 22 11 11 11 11 22 9 22 9 11 -2 11 -2 9 9 9 9 -2 11 -2"
-          transform="rotate(45 10 10)"></polygon>
-      </svg>
-    </label>
-    <!-- /Mobile menu -->
+    <button id="nav-toggle" type="button" aria-label="Toggle navigation" aria-controls="nav-menu" aria-expanded="false">
+      {{ partial "functions/get_icon" (dict "name" "bars-3" "attributes" `width="24" height="24" aria-hidden="true"`) }}
+      {{ partial "functions/get_icon" (dict "name" "x-mark" "attributes" `width="24" height="24" aria-hidden="true"`) }}
+    </button>
 
-    <!-- Main menu -->
-    {{ $align_menu := site.Params.header.navbar.align | default "center" }}
-    <ul
-      id="nav-menu"
-      class="navbar-nav order-3 hidden lg:flex w-full pb-6 lg:order-1 lg:w-auto lg:space-x-2 lg:pb-0 xl:space-x-8 justify-left
-      {{ if in (slice "l" "left") $align_menu }}mr-auto ml-6{{ else if (in (slice "r" "right") $align_menu) }}ml-auto mr-6{{end}}">
-      {{ $currentPage := . }}
+    <ul id="nav-menu">
       {{ range site.Menus.main }}
-      {{ $menuURL := .URL | absLangURL }}
-      {{ $pageURL:= $currentPage.Permalink | absLangURL }}
-      {{ $active := eq $menuURL $pageURL }}
-      {{ if .HasChildren }}
-      <li class="nav-item nav-dropdown group relative">
-            <span
-              class="nav-link {{ range .Children }}
-                {{ $childURL := .URL | absLangURL }}
-                {{ $active := eq $childURL $pageURL }}
-                {{ if $active }}active{{ end }}
-              {{ end }} inline-flex items-center">
-              {{ .Name }}
-              <svg class="h-4 w-4 fill-current inline-block" viewBox="0 0 20 20">
-                <path
-                  d="M9.293 12.95l.707.707L15.657 8l-1.414-1.414L10 10.828 5.757 6.586 4.343 8z" />
-              </svg>
-            </span>
-        <ul
-          class="nav-dropdown-list lg:group-hover:visible lg:group-hover:opacity-100">
-          {{ range .Children }}
-          {{ $childURL := .URL | absLangURL }}
-          {{ $active := eq $childURL $pageURL }}
-          {{ $url := "" }}
-          {{- if findRE `^#` .URL -}}
-            {{- if not $.IsHome -}}
-              {{- $url = site.Home.RelPermalink -}}
-            {{- end }}
-            {{- $url = .URL -}}
-          {{- else -}}
-            {{- $url = .URL | relLangURL -}}
-          {{- end -}}
-          <li class="nav-dropdown-item">
-            <a
-              class="nav-dropdown-link {{ if $active }}active{{- end -}}"
-              {{ if findRE `^http` .URL }}
-              target="_blank" rel="noopener"
-              {{ end }}
-              href="{{$url}}">
-              {{ .Name }}
-            </a>
-          </li>
-          {{ end }}
-        </ul>
-      </li>
-      {{ else }}
-      {{ $url := "" }}
-      {{- if findRE `^#` .URL -}}
-        {{- if not $.IsHome -}}
-          {{- $url = site.Home.RelPermalink -}}
-        {{- end }}
-        {{- $url = .URL -}}
-        {{- else -}}
-        {{- $url = .URL | relLangURL -}}
-      {{- end -}}
-      <li class="nav-item">
-        <a
-          class="nav-link {{ if $active }}active{{- end -}}"
-          {{ if findRE `^http` .URL }}
-          target="_blank" rel="noopener"
-          {{ end }}
-          href="{{$url}}"
-        >{{ .Name }}</a
-        >
-      </li>
-      {{ end }}
+        {{ $section := .Page }}
+        <li>
+          <a class="nav-link" href="{{ .URL }}"
+            {{ if $section.Eq $ }}aria-current="page"{{ else if and (not $section.IsHome) ($section.IsAncestor $) }}aria-current="location"{{ end }}>
+            {{- .Name -}}
+          </a>
+        </li>
       {{ end }}
       {{ if site.Params.header.navbar.button.enable }}
       <li class="mt-4 inline-block lg:hidden">
@@ -131,7 +54,7 @@
       {{ end }}
     </ul>
 
-    <div class="order-1 ml-auto flex items-center md:order-2 lg:ml-0">
+    <div class="site-actions">
 
       {{/* Show site search? */}}
       {{ $show_search := site.Params.header.navbar.show_search | default false }}
@@ -171,25 +94,7 @@
       </div>
       {{ end }}
 
-      {{ $navbar := site.Params.header.navbar }}
-      {{ range slice
-        (dict "label" "X" "url" ($navbar.x_url | default "https://x.com/KVCache_AI"))
-        (dict "label" "LinkedIn" "url" $navbar.linkedin_url)
-      }}
-      {{ if .url }}
-      <div class="pl-1 mr-5 text-gray-600 hover:text-gray-800 dark:text-gray-400 dark:hover:text-gray-200">
-        <a
-          href="{{ .url }}"
-          target="_blank"
-          rel="noopener noreferrer"
-          aria-label="{{ .label }}"
-          class="inline-flex items-center transition-transform hover:scale-110"
-        >
-          {{ partial "functions/get_icon" (dict "name" (lower .label) "pack" "brands" "attributes" "style=\"height: 1.125em;\"") }}
-        </a>
-      </div>
-      {{ end }}
-      {{ end }}
+      {{ partial "components/social-links.html" . }}
 
       <!-- CTA button -->
       {{ if site.Params.header.navbar.button.enable }}

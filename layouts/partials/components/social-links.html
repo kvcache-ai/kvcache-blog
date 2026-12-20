@@ -1,0 +1,14 @@
+{{ $navbar := site.Params.header.navbar }}
+<div class="site-social">
+  {{ range slice
+    (dict "label" "GitHub" "url" $navbar.github_url)
+    (dict "label" "X" "url" $navbar.x_url)
+    (dict "label" "LinkedIn" "url" $navbar.linkedin_url)
+  }}
+    {{ if .url }}
+      <a href="{{ .url }}" target="_blank" rel="noopener noreferrer" aria-label="{{ .label }}" title="{{ .label }}">
+        {{ partial "functions/get_icon" (dict "name" (lower .label) "pack" "brands" "attributes" `aria-hidden="true"`) }}
+      </a>
+    {{ end }}
+  {{ end }}
+</div>
