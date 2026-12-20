@@ -4,8 +4,6 @@ title: KTransformers
 summary: "Run and fine-tune models with over 100 billion parameters by combining CPU and GPU resources on workstation hardware."
 
 date: 2024-07-27
-sitemap:
-  disable: true
 showData: false
 
 home_weight: 11

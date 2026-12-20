@@ -4,8 +4,6 @@ title: Mooncake
 summary: "Share KV cache across servers and move it between prefill and decode workers to reduce repeated computation in LLM serving."
 
 date: 2024-06-25
-sitemap:
-  disable: true
 showData: false
 # authors:
 #   - admin
