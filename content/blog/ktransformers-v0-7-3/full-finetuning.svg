@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="960" viewBox="0 0 1440 960"
+     role="img" aria-labelledby="title desc" font-family="Arial, Liberation Sans, sans-serif">
+  <title id="title">GLM-4.5-Air full fine-tuning throughput</title>
+  <desc id="desc">On-demand loading raises throughput from 328 to 1,432 tokens/s on eight RTX 5090s and from 384 to 886 tokens/s on eight RTX 4090s.</desc>
+  <defs><pattern id="dots" width="32" height="32" patternUnits="userSpaceOnUse"><circle cx="3" cy="3" r="1.25" fill="#26425A"/></pattern></defs>
+  <rect x="0" y="0" width="1440" height="960" fill="#091B31"/>
+  <rect x="0" y="0" width="1440" height="960" fill="url(#dots)" stroke="none" stroke-width="1" opacity="0.58"/>
+  <path d="M65 65l12 -30h9l-12 30Z" fill="#51E6C4"/>
+  <path d="M80 65l12 -30h9l-12 30Z" fill="#51E6C4"/>
+  <path d="M95 65l12 -30h9l-12 30Z" fill="#FF9567"/>
+  <text x="130" y="60" font-family="DejaVu Sans Mono, monospace" font-size="25" font-weight="700" fill="#ABC2D5" letter-spacing="0.2">KTRANSFORMERS  /  v0.7.3</text>
+  <text x="1374" y="60" font-family="DejaVu Sans Mono, monospace" font-size="25" font-weight="700" text-anchor="end" fill="#51E6C4" letter-spacing="0.2">GLM  /  TRAINING</text>
+  <text x="62" y="155" font-size="62" font-weight="700" fill="#F7FBF7">Up to 4.37× the training throughput</text>
+  <text x="65" y="221" font-size="33" fill="#ABC2D5">GLM-4.5-Air   ·   BF16 full fine-tuning   ·   4,096 tokens per sequence   ·   Global batch 8</text>
+  <rect x="65" y="280" width="24" height="24" fill="#7996AC" rx="4"/>
+  <text x="106" y="304" font-size="31" font-weight="500" fill="#ABC2D5">On-demand loading off</text>
+  <rect x="507" y="280" width="24" height="24" fill="#51E6C4" rx="4"/>
+  <text x="548" y="304" font-size="31" font-weight="700" fill="#51E6C4">On-demand loading on</text>
+  <text x="1374" y="304" font-size="31" font-weight="500" text-anchor="end" fill="#ABC2D5">Training tokens/s</text>
+  <text x="65" y="447" font-size="41" font-weight="700" fill="#F7FBF7">8 × RTX 5090</text>
+  <text x="65" y="504" font-size="31" fill="#ABC2D5">EPYC 9355</text>
+  <path d="M381 376L381 538" fill="none" stroke="#ABC2D5" stroke-width="2"/>
+  <rect x="381" y="385" width="147.144" height="58" fill="#7996AC" rx="3"/>
+  <text x="546.144" y="429" font-size="39" font-weight="700" fill="#F7FBF7">328</text>
+  <rect x="381" y="465" width="642.411" height="58" fill="#51E6C4" rx="3"/>
+  <text x="1041.411" y="509" font-size="39" font-weight="700" fill="#51E6C4">1,432</text>
+  <text x="1371" y="483" font-size="56" font-weight="700" text-anchor="end" fill="#FF9567">4.37×</text>
+  <path d="M64 576L1376 576" fill="none" stroke="#2A425A" stroke-width="2"/>
+  <text x="65" y="675" font-size="41" font-weight="700" fill="#F7FBF7">8 × RTX 4090</text>
+  <text x="65" y="732" font-size="31" fill="#ABC2D5">Xeon 8488C</text>
+  <path d="M381 604L381 766" fill="none" stroke="#ABC2D5" stroke-width="2"/>
+  <rect x="381" y="613" width="172.267" height="58" fill="#7996AC" rx="3"/>
+  <text x="571.267" y="657" font-size="39" font-weight="700" fill="#F7FBF7">384</text>
+  <rect x="381" y="693" width="397.469" height="58" fill="#51E6C4" rx="3"/>
+  <text x="796.469" y="737" font-size="39" font-weight="700" fill="#51E6C4">886</text>
+  <text x="1371" y="711" font-size="56" font-weight="700" text-anchor="end" fill="#FF9567">2.31×</text>
+  <text x="65" y="822" font-size="28" fill="#ABC2D5">Each pair uses one server. RTX 5090s use PCIe 5.0 and RTX 4090s use PCIe 4.0.</text>
+  <path d="M65 861L1375 861" fill="none" stroke="#2A425A" stroke-width="2"/>
+  <text x="65" y="921" font-size="29" fill="#ABC2D5">KTransformers PR #2297   ·   Gains vary with hardware, sequence length and expert load.</text>
+</svg>
