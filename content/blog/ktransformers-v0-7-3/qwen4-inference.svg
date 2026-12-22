@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="960" viewBox="0 0 1440 960"
+     role="img" aria-labelledby="title desc" font-family="Arial, Liberation Sans, sans-serif">
+  <title id="title">Qwen4-35B-A3B inference on one RTX 5090</title>
+  <desc id="desc">With CUDA Graphs, BF16 throughput rises from 15.73 to 37.57 output tokens/s. FP8 throughput rises from 15.03 to 36.69 output tokens/s.</desc>
+  <defs><pattern id="dots" width="32" height="32" patternUnits="userSpaceOnUse"><circle cx="3" cy="3" r="1.25" fill="#DCE2DD"/></pattern></defs>
+  <rect x="0" y="0" width="1440" height="960" fill="#F7F6EF"/>
+  <rect x="0" y="0" width="1440" height="960" fill="url(#dots)" stroke="none" stroke-width="1" opacity="0.58"/>
+  <path d="M65 65l12 -30h9l-12 30Z" fill="#0A806F"/>
+  <path d="M80 65l12 -30h9l-12 30Z" fill="#0A806F"/>
+  <path d="M95 65l12 -30h9l-12 30Z" fill="#DC512B"/>
+  <text x="130" y="60" font-family="DejaVu Sans Mono, monospace" font-size="25" font-weight="700" fill="#4D656A" letter-spacing="0.2">KTRANSFORMERS  /  v0.7.3</text>
+  <text x="1374" y="60" font-family="DejaVu Sans Mono, monospace" font-size="25" font-weight="700" text-anchor="end" fill="#0A806F" letter-spacing="0.2">QWEN4  /  INFERENCE</text>
+  <text x="62" y="155" font-size="54" font-weight="700" fill="#102A3A">How much do CUDA Graphs help Qwen4?</text>
+  <text x="65" y="221" font-size="33" fill="#4D656A">Qwen4-35B-A3B   ·   1 × RTX 5090   ·   AMD EPYC 9355   ·   Batch size 1</text>
+  <rect x="65" y="280" width="24" height="24" fill="#9BAEB9" rx="4"/>
+  <text x="106" y="304" font-size="31" font-weight="500" fill="#4D656A">Eager</text>
+  <rect x="355" y="280" width="24" height="24" fill="#0A806F" rx="4"/>
+  <text x="396" y="304" font-size="31" font-weight="700" fill="#0A806F">CUDA Graphs</text>
+  <text x="1374" y="304" font-size="31" font-weight="500" text-anchor="end" fill="#4D656A">Output tokens/s</text>
+  <text x="65" y="447" font-size="41" font-weight="700" fill="#102A3A">BF16</text>
+  <text x="65" y="504" font-size="31" fill="#4D656A">22 CPU threads</text>
+  <path d="M381 376L381 538" fill="none" stroke="#4D656A" stroke-width="2"/>
+  <rect x="381" y="385" width="267.41" height="58" fill="#9BAEB9" rx="3"/>
+  <text x="666.41" y="429" font-size="39" font-weight="700" fill="#102A3A">15.73</text>
+  <rect x="381" y="465" width="638.69" height="58" fill="#0A806F" rx="3"/>
+  <text x="1037.69" y="509" font-size="39" font-weight="700" fill="#0A806F">37.57</text>
+  <text x="1371" y="483" font-size="56" font-weight="700" text-anchor="end" fill="#DC512B">2.39×</text>
+  <path d="M64 576L1376 576" fill="none" stroke="#CBDBD5" stroke-width="2"/>
+  <text x="65" y="675" font-size="41" font-weight="700" fill="#102A3A">FP8</text>
+  <text x="65" y="732" font-size="31" fill="#4D656A">18 CPU threads</text>
+  <path d="M381 604L381 766" fill="none" stroke="#4D656A" stroke-width="2"/>
+  <rect x="381" y="613" width="255.51" height="58" fill="#9BAEB9" rx="3"/>
+  <text x="654.51" y="657" font-size="39" font-weight="700" fill="#102A3A">15.03</text>
+  <rect x="381" y="693" width="623.73" height="58" fill="#0A806F" rx="3"/>
+  <text x="1022.73" y="737" font-size="39" font-weight="700" fill="#0A806F">36.69</text>
+  <text x="1371" y="711" font-size="56" font-weight="700" text-anchor="end" fill="#DC512B">2.44×</text>
+  <text x="65" y="822" font-size="28" fill="#4D656A">Each run generated 36 tokens. Timing includes prefill and HTTP overhead.</text>
+  <path d="M65 861L1375 861" fill="none" stroke="#CBDBD5" stroke-width="2"/>
+  <text x="65" y="921" font-size="29" fill="#4D656A">SGLang-KT PR #108   ·   Median of three runs after warmup. Compare within rows.</text>
+</svg>

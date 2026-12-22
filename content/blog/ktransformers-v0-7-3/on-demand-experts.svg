@@ -1,0 +1,286 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1512" height="801" viewBox="0 0 504 267"
+     role="img" aria-labelledby="title desc" font-family="Arial, Liberation Sans, sans-serif">
+  <title id="title">On-demand expert placement across eight GPUs</title>
+  <desc id="desc">The CPU handles 24 experts, including E2 with 8 tokens. The busiest 8 experts run on GPUs. GPU 0 loads the weights for E17 once, processes all 512 tokens and writes the gradients back to host memory.</desc>
+  <defs>
+    <linearGradient id="tokens">
+      <stop offset="0%" stop-color="#ecf5fc"/>
+      <stop offset="6.25%" stop-color="#cce3f3"/>
+      <stop offset="12.5%" stop-color="#add1eb"/>
+      <stop offset="18.75%" stop-color="#95bfdf"/>
+      <stop offset="25%" stop-color="#87b2d5"/>
+      <stop offset="31.25%" stop-color="#b6c5cc"/>
+      <stop offset="37.5%" stop-color="#e5d8c2"/>
+      <stop offset="43.75%" stop-color="#efcf9c"/>
+      <stop offset="50%" stop-color="#f8c677"/>
+      <stop offset="56.25%" stop-color="#f5b063"/>
+      <stop offset="62.5%" stop-color="#f2994f"/>
+      <stop offset="68.75%" stop-color="#e5763e"/>
+      <stop offset="75%" stop-color="#d75730"/>
+      <stop offset="81.25%" stop-color="#c6412d"/>
+      <stop offset="87.5%" stop-color="#b1312d"/>
+      <stop offset="93.75%" stop-color="#982632"/>
+      <stop offset="100%" stop-color="#801c37"/>
+    </linearGradient>
+  </defs>
+  <rect fill="#ffffff" width="100%" height="100%"/>
+  <rect x="3" y="3" width="378" height="175" fill="#F6F9FC" stroke="#162836" stroke-width="0.95"/>
+  <rect x="3" y="3" width="378" height="2.35" fill="#162836"/>
+  <g transform="translate(11 11) scale(1.02)"><rect x="0.2" y="0.4" width="23.6" height="9.2" fill="none" stroke="#162836" stroke-width="0.85"/>
+  <rect x="2" y="2.02" width="3.94" height="5.67" fill="#162836"/>
+  <rect x="7.34" y="2.02" width="3.94" height="5.67" fill="#162836"/>
+  <rect x="12.68" y="2.02" width="3.94" height="5.67" fill="#162836"/>
+  <rect x="18.02" y="2.02" width="3.94" height="5.67" fill="#162836"/>
+  <polyline points="1.52,9.6 1.52,11.55" stroke="#162836" fill="none" stroke-width="0.95" stroke-linejoin="round"/>
+  <polyline points="3.395,9.6 3.395,11.55" stroke="#162836" fill="none" stroke-width="0.95" stroke-linejoin="round"/>
+  <polyline points="5.27,9.6 5.27,11.55" stroke="#162836" fill="none" stroke-width="0.95" stroke-linejoin="round"/>
+  <polyline points="7.145,9.6 7.145,11.55" stroke="#162836" fill="none" stroke-width="0.95" stroke-linejoin="round"/>
+  <polyline points="9.02,9.6 9.02,11.55" stroke="#162836" fill="none" stroke-width="0.95" stroke-linejoin="round"/>
+  <polyline points="12.77,9.6 12.77,11.55" stroke="#162836" fill="none" stroke-width="0.95" stroke-linejoin="round"/>
+  <polyline points="14.645,9.6 14.645,11.55" stroke="#162836" fill="none" stroke-width="0.95" stroke-linejoin="round"/>
+  <polyline points="16.52,9.6 16.52,11.55" stroke="#162836" fill="none" stroke-width="0.95" stroke-linejoin="round"/>
+  <polyline points="18.395,9.6 18.395,11.55" stroke="#162836" fill="none" stroke-width="0.95" stroke-linejoin="round"/>
+  <polyline points="20.27,9.6 20.27,11.55" stroke="#162836" fill="none" stroke-width="0.95" stroke-linejoin="round"/>
+  <polyline points="22.145,9.6 22.145,11.55" stroke="#162836" fill="none" stroke-width="0.95" stroke-linejoin="round"/></g>
+  <text x="42.5" y="21.1" font-weight="700" font-size="12.45" fill="#162836">Host memory</text>
+  <text x="11.5" y="35" font-size="8.15" fill="#425767">Master weights, gradient buffers and optimizer state</text>
+  <text x="293.5" y="16" font-weight="700" text-anchor="middle" font-size="8.3" fill="#162836">Tokens per expert</text>
+  <rect x="220" y="21" width="147" height="5.4" fill="url(#tokens)" stroke="#425767" stroke-width="0.33"/>
+  <polyline points="220,26.4 220,28.2" stroke="#425767" fill="none" stroke-width="0.45" stroke-linejoin="round"/>
+  <text x="220.0" y="36.1" text-anchor="middle" font-size="7.4" fill="#162836">0</text>
+  <polyline points="256.75,26.4 256.75,28.2" stroke="#425767" fill="none" stroke-width="0.45" stroke-linejoin="round"/>
+  <text x="256.75" y="36.1" text-anchor="middle" font-size="7.4" fill="#162836">128</text>
+  <polyline points="293.5,26.4 293.5,28.2" stroke="#425767" fill="none" stroke-width="0.45" stroke-linejoin="round"/>
+  <text x="293.5" y="36.1" text-anchor="middle" font-size="7.4" fill="#162836">256</text>
+  <polyline points="330.25,26.4 330.25,28.2" stroke="#425767" fill="none" stroke-width="0.45" stroke-linejoin="round"/>
+  <text x="330.25" y="36.1" text-anchor="middle" font-size="7.4" fill="#162836">384</text>
+  <polyline points="367,26.4 367,28.2" stroke="#425767" fill="none" stroke-width="0.45" stroke-linejoin="round"/>
+  <text x="367.0" y="36.1" text-anchor="middle" font-size="7.4" fill="#162836">512</text>
+  <polyline points="3,42 381,42" stroke="#8095A6" fill="none" stroke-width="0.56" stroke-linejoin="round"/>
+  <rect x="11.1" y="49" width="43.3" height="22.5" fill="#dcecf8"/>
+  <text x="27.919" y="58.0" font-family="Times New Roman, Liberation Serif, serif" font-style="italic" font-size="9.45" fill="#0A1822">E</text>
+  <text x="33.692" y="59.512" font-size="6.993" fill="#0A1822">0</text>
+  <text x="32.75" y="68.237" font-weight="700" text-anchor="middle" font-size="9.05" fill="#0A1822">16</text>
+  <rect x="56.6" y="49" width="43.3" height="22.5" fill="#a1c8e5"/>
+  <text x="73.419" y="58.0" font-family="Times New Roman, Liberation Serif, serif" font-style="italic" font-size="9.45" fill="#0A1822">E</text>
+  <text x="79.192" y="59.512" font-size="6.993" fill="#0A1822">1</text>
+  <text x="78.25" y="68.237" font-weight="700" text-anchor="middle" font-size="9.05" fill="#0A1822">80</text>
+  <rect x="102.1" y="49" width="43.3" height="22.5" fill="#e4f0fa"/>
+  <text x="118.919" y="58.0" font-family="Times New Roman, Liberation Serif, serif" font-style="italic" font-size="9.45" fill="#0A1822">E</text>
+  <text x="124.692" y="59.512" font-size="6.993" fill="#0A1822">2</text>
+  <text x="123.75" y="68.237" font-weight="700" text-anchor="middle" font-size="9.05" fill="#0A1822">8</text>
+  <rect x="147.6" y="49" width="43.3" height="22.5" fill="#cce3f3"/>
+  <text x="164.419" y="58.0" font-family="Times New Roman, Liberation Serif, serif" font-style="italic" font-size="9.45" fill="#0A1822">E</text>
+  <text x="170.192" y="59.512" font-size="6.993" fill="#0A1822">4</text>
+  <text x="169.25" y="68.237" font-weight="700" text-anchor="middle" font-size="9.05" fill="#0A1822">32</text>
+  <rect x="193.1" y="49" width="43.3" height="22.5" fill="#add1eb"/>
+  <text x="209.919" y="58.0" font-family="Times New Roman, Liberation Serif, serif" font-style="italic" font-size="9.45" fill="#0A1822">E</text>
+  <text x="215.692" y="59.512" font-size="6.993" fill="#0A1822">5</text>
+  <text x="214.75" y="68.237" font-weight="700" text-anchor="middle" font-size="9.05" fill="#0A1822">64</text>
+  <rect x="238.6" y="49" width="43.3" height="22.5" fill="#d8eaf7"/>
+  <text x="255.419" y="58.0" font-family="Times New Roman, Liberation Serif, serif" font-style="italic" font-size="9.45" fill="#0A1822">E</text>
+  <text x="261.192" y="59.512" font-size="6.993" fill="#0A1822">7</text>
+  <text x="260.25" y="68.237" font-weight="700" text-anchor="middle" font-size="9.05" fill="#0A1822">20</text>
+  <rect x="284.1" y="49" width="43.3" height="22.5" fill="#8fbadd"/>
+  <text x="300.919" y="58.0" font-family="Times New Roman, Liberation Serif, serif" font-style="italic" font-size="9.45" fill="#0A1822">E</text>
+  <text x="306.692" y="59.512" font-size="6.993" fill="#0A1822">8</text>
+  <text x="305.75" y="68.237" font-weight="700" text-anchor="middle" font-size="9.05" fill="#0A1822">104</text>
+  <rect x="329.6" y="49" width="43.3" height="22.5" fill="#c4def1"/>
+  <text x="344.475" y="58.0" font-family="Times New Roman, Liberation Serif, serif" font-style="italic" font-size="9.45" fill="#0A1822">E</text>
+  <text x="350.247" y="59.512" font-size="6.993" fill="#0A1822">10</text>
+  <text x="351.25" y="68.237" font-weight="700" text-anchor="middle" font-size="9.05" fill="#0A1822">40</text>
+  <rect x="11.1" y="73.5" width="43.3" height="22.5" fill="#c4def1"/>
+  <text x="25.975" y="82.5" font-family="Times New Roman, Liberation Serif, serif" font-style="italic" font-size="9.45" fill="#0A1822">E</text>
+  <text x="31.747" y="84.012" font-size="6.993" fill="#0A1822">11</text>
+  <text x="32.75" y="92.737" font-weight="700" text-anchor="middle" font-size="9.05" fill="#0A1822">40</text>
+  <rect x="56.6" y="73.5" width="43.3" height="22.5" fill="#dcecf8"/>
+  <text x="71.475" y="82.5" font-family="Times New Roman, Liberation Serif, serif" font-style="italic" font-size="9.45" fill="#0A1822">E</text>
+  <text x="77.247" y="84.012" font-size="6.993" fill="#0A1822">13</text>
+  <text x="78.25" y="92.737" font-weight="700" text-anchor="middle" font-size="9.05" fill="#0A1822">16</text>
+  <rect x="102.1" y="73.5" width="43.3" height="22.5" fill="#add1eb"/>
+  <text x="116.975" y="82.5" font-family="Times New Roman, Liberation Serif, serif" font-style="italic" font-size="9.45" fill="#0A1822">E</text>
+  <text x="122.747" y="84.012" font-size="6.993" fill="#0A1822">15</text>
+  <text x="123.75" y="92.737" font-weight="700" text-anchor="middle" font-size="9.05" fill="#0A1822">64</text>
+  <rect x="147.6" y="73.5" width="43.3" height="22.5" fill="#cce3f3"/>
+  <text x="162.475" y="82.5" font-family="Times New Roman, Liberation Serif, serif" font-style="italic" font-size="9.45" fill="#0A1822">E</text>
+  <text x="168.247" y="84.012" font-size="6.993" fill="#0A1822">16</text>
+  <text x="169.25" y="92.737" font-weight="700" text-anchor="middle" font-size="9.05" fill="#0A1822">32</text>
+  <rect x="193.1" y="73.5" width="43.3" height="22.5" fill="#e4f0fa"/>
+  <text x="207.975" y="82.5" font-family="Times New Roman, Liberation Serif, serif" font-style="italic" font-size="9.45" fill="#0A1822">E</text>
+  <text x="213.747" y="84.012" font-size="6.993" fill="#0A1822">18</text>
+  <text x="214.75" y="92.737" font-weight="700" text-anchor="middle" font-size="9.05" fill="#0A1822">8</text>
+  <rect x="238.6" y="73.5" width="43.3" height="22.5" fill="#b4d5ed"/>
+  <text x="253.475" y="82.5" font-family="Times New Roman, Liberation Serif, serif" font-style="italic" font-size="9.45" fill="#0A1822">E</text>
+  <text x="259.247" y="84.012" font-size="6.993" fill="#0A1822">19</text>
+  <text x="260.25" y="92.737" font-weight="700" text-anchor="middle" font-size="9.05" fill="#0A1822">56</text>
+  <rect x="284.1" y="73.5" width="43.3" height="22.5" fill="#c4def1"/>
+  <text x="298.975" y="82.5" font-family="Times New Roman, Liberation Serif, serif" font-style="italic" font-size="9.45" fill="#0A1822">E</text>
+  <text x="304.747" y="84.012" font-size="6.993" fill="#0A1822">20</text>
+  <text x="305.75" y="92.737" font-weight="700" text-anchor="middle" font-size="9.05" fill="#0A1822">40</text>
+  <rect x="329.6" y="73.5" width="43.3" height="22.5" fill="#a7cce8"/>
+  <text x="344.475" y="82.5" font-family="Times New Roman, Liberation Serif, serif" font-style="italic" font-size="9.45" fill="#0A1822">E</text>
+  <text x="350.247" y="84.012" font-size="6.993" fill="#0A1822">21</text>
+  <text x="351.25" y="92.737" font-weight="700" text-anchor="middle" font-size="9.05" fill="#0A1822">72</text>
+  <rect x="11.1" y="98" width="43.3" height="22.5" fill="#d4e7f6"/>
+  <text x="25.975" y="107.0" font-family="Times New Roman, Liberation Serif, serif" font-style="italic" font-size="9.45" fill="#0A1822">E</text>
+  <text x="31.747" y="108.512" font-size="6.993" fill="#0A1822">22</text>
+  <text x="32.75" y="117.237" font-weight="700" text-anchor="middle" font-size="9.05" fill="#0A1822">24</text>
+  <rect x="56.6" y="98" width="43.3" height="22.5" fill="#95bfe0"/>
+  <text x="71.475" y="107.0" font-family="Times New Roman, Liberation Serif, serif" font-style="italic" font-size="9.45" fill="#0A1822">E</text>
+  <text x="77.247" y="108.512" font-size="6.993" fill="#0A1822">23</text>
+  <text x="78.25" y="117.237" font-weight="700" text-anchor="middle" font-size="9.05" fill="#0A1822">96</text>
+  <rect x="102.1" y="98" width="43.3" height="22.5" fill="#c8e1f2"/>
+  <text x="116.975" y="107.0" font-family="Times New Roman, Liberation Serif, serif" font-style="italic" font-size="9.45" fill="#0A1822">E</text>
+  <text x="122.747" y="108.512" font-size="6.993" fill="#0A1822">24</text>
+  <text x="123.75" y="117.237" font-weight="700" text-anchor="middle" font-size="9.05" fill="#0A1822">36</text>
+  <rect x="147.6" y="98" width="43.3" height="22.5" fill="#d8eaf7"/>
+  <text x="162.475" y="107.0" font-family="Times New Roman, Liberation Serif, serif" font-style="italic" font-size="9.45" fill="#0A1822">E</text>
+  <text x="168.247" y="108.512" font-size="6.993" fill="#0A1822">26</text>
+  <text x="169.25" y="117.237" font-weight="700" text-anchor="middle" font-size="9.05" fill="#0A1822">20</text>
+  <rect x="193.1" y="98" width="43.3" height="22.5" fill="#b8d8ee"/>
+  <text x="207.975" y="107.0" font-family="Times New Roman, Liberation Serif, serif" font-style="italic" font-size="9.45" fill="#0A1822">E</text>
+  <text x="213.747" y="108.512" font-size="6.993" fill="#0A1822">27</text>
+  <text x="214.75" y="117.237" font-weight="700" text-anchor="middle" font-size="9.05" fill="#0A1822">52</text>
+  <rect x="238.6" y="98" width="43.3" height="22.5" fill="#e4f0fa"/>
+  <text x="253.475" y="107.0" font-family="Times New Roman, Liberation Serif, serif" font-style="italic" font-size="9.45" fill="#0A1822">E</text>
+  <text x="259.247" y="108.512" font-size="6.993" fill="#0A1822">29</text>
+  <text x="260.25" y="117.237" font-weight="700" text-anchor="middle" font-size="9.05" fill="#0A1822">8</text>
+  <rect x="284.1" y="98" width="43.3" height="22.5" fill="#c4def1"/>
+  <text x="298.975" y="107.0" font-family="Times New Roman, Liberation Serif, serif" font-style="italic" font-size="9.45" fill="#0A1822">E</text>
+  <text x="304.747" y="108.512" font-size="6.993" fill="#0A1822">30</text>
+  <text x="305.75" y="117.237" font-weight="700" text-anchor="middle" font-size="9.05" fill="#0A1822">40</text>
+  <rect x="329.6" y="98" width="43.3" height="22.5" fill="#b4d5ed"/>
+  <text x="344.475" y="107.0" font-family="Times New Roman, Liberation Serif, serif" font-style="italic" font-size="9.45" fill="#0A1822">E</text>
+  <text x="350.247" y="108.512" font-size="6.993" fill="#0A1822">31</text>
+  <text x="351.25" y="117.237" font-weight="700" text-anchor="middle" font-size="9.05" fill="#0A1822">56</text>
+  <polyline points="387,49 390,49 390,81.25 393,84.25 390,87.25 390,119.5 387,119.5" stroke="#162836" fill="none" stroke-width="0.8" stroke-linejoin="round"/>
+  <polyline points="394,79 407.26,79" stroke="#162836" fill="none" stroke-width="1.0" stroke-linejoin="round"/>
+  <polygon points="411,79 406.9,80.865 406.9,77.135" fill="#162836"/>
+  <polyline points="411,89.5 397.74,89.5" stroke="#162836" fill="none" stroke-width="1.0" stroke-linejoin="round" stroke-dasharray="4.838 3.584"/>
+  <polygon points="394,89.5 398.1,87.635 398.1,91.365" fill="#162836"/>
+  <rect x="413" y="49" width="87.8" height="70.5" fill="#FFFFFF" stroke="#162836" stroke-width="0.9"/>
+  <text x="457" y="65" font-weight="700" text-anchor="middle" font-size="11.1" fill="#162836">CPU</text>
+  <text x="457" y="79" font-weight="700" text-anchor="middle" font-size="8.7" fill="#162836">24 experts</text>
+  <text x="457" y="90.8" text-anchor="middle" font-size="8.25" fill="#425767">1,024 tokens</text>
+  <polyline points="421,97.3 493,97.3" stroke="#D3DFE7" fill="none" stroke-width="0.6" stroke-linejoin="round"/>
+  <text x="457" y="110.8" text-anchor="middle" font-size="8.1" fill="#162836">Local computation</text>
+  <text x="11" y="133.5" font-weight="700" font-size="8.9" fill="#162836">Experts assigned to GPUs on demand</text>
+  <text x="373" y="133.5" text-anchor="end" font-size="8.4" fill="#425767">8 experts, 3,072 tokens</text>
+  <rect x="9.2" y="139.8" width="365.6" height="29.7" fill="#FFFFFF" stroke="#162836" stroke-width="0.72"/>
+  <rect x="11.1" y="141.7" width="43.3" height="25.85" fill="#801c37"/>
+  <text x="25.975" y="152.04" font-family="Times New Roman, Liberation Serif, serif" font-style="italic" font-size="9.45" fill="#FFFFFF">E</text>
+  <text x="31.747" y="153.552" font-size="6.993" fill="#FFFFFF">17</text>
+  <text x="32.75" y="163.802" font-weight="700" text-anchor="middle" font-size="9.05" fill="#FFFFFF">512</text>
+  <polyline points="26.2,170 26.2,203.96" stroke="#162836" fill="none" stroke-width="1.1" stroke-linejoin="round"/>
+  <polygon points="26.2,208 24.198,203.6 28.202,203.6" fill="#162836"/>
+  <polyline points="39.3,208.6 39.3,174.79" stroke="#162836" fill="none" stroke-width="1.1" stroke-linejoin="round" stroke-dasharray="3.484 2.581"/>
+  <polygon points="39.3,170.75 41.302,175.15 37.298,175.15" fill="#162836"/>
+  <rect x="12.25" y="209.5" width="41" height="35" fill="#FFFFFF" stroke="#162836" stroke-width="0.82"/>
+  <rect x="15.25" y="212.5" width="35" height="14" fill="#801c37"/>
+  <text x="25.078" y="222.5" font-family="Times New Roman, Liberation Serif, serif" font-style="italic" font-size="10.7" fill="#FFFFFF">E</text>
+  <text x="31.614" y="224.212" font-size="7.918" fill="#FFFFFF">17</text>
+  <text x="32.75" y="239.1" font-weight="700" text-anchor="middle" font-size="8.9" fill="#162836">GPU 0</text>
+  <rect x="56.6" y="141.7" width="43.3" height="25.85" fill="#992732"/>
+  <text x="73.419" y="152.04" font-family="Times New Roman, Liberation Serif, serif" font-style="italic" font-size="9.45" fill="#FFFFFF">E</text>
+  <text x="79.192" y="153.552" font-size="6.993" fill="#FFFFFF">3</text>
+  <text x="78.25" y="163.802" font-weight="700" text-anchor="middle" font-size="9.05" fill="#FFFFFF">480</text>
+  <polyline points="71.7,170 71.7,203.96" stroke="#162836" fill="none" stroke-width="1.1" stroke-linejoin="round"/>
+  <polygon points="71.7,208 69.698,203.6 73.702,203.6" fill="#162836"/>
+  <polyline points="84.8,208.6 84.8,174.79" stroke="#162836" fill="none" stroke-width="1.1" stroke-linejoin="round" stroke-dasharray="3.484 2.581"/>
+  <polygon points="84.8,170.75 86.802,175.15 82.798,175.15" fill="#162836"/>
+  <rect x="57.75" y="209.5" width="41" height="35" fill="#FFFFFF" stroke="#162836" stroke-width="0.82"/>
+  <rect x="60.75" y="212.5" width="35" height="14" fill="#992732"/>
+  <text x="72.78" y="222.5" font-family="Times New Roman, Liberation Serif, serif" font-style="italic" font-size="10.7" fill="#FFFFFF">E</text>
+  <text x="79.316" y="224.212" font-size="7.918" fill="#FFFFFF">3</text>
+  <text x="78.25" y="239.1" font-weight="700" text-anchor="middle" font-size="8.9" fill="#162836">GPU 1</text>
+  <rect x="102.1" y="141.7" width="43.3" height="25.85" fill="#b2312d"/>
+  <text x="116.975" y="152.04" font-family="Times New Roman, Liberation Serif, serif" font-style="italic" font-size="9.45" fill="#FFFFFF">E</text>
+  <text x="122.747" y="153.552" font-size="6.993" fill="#FFFFFF">28</text>
+  <text x="123.75" y="163.802" font-weight="700" text-anchor="middle" font-size="9.05" fill="#FFFFFF">448</text>
+  <polyline points="117.2,170 117.2,203.96" stroke="#162836" fill="none" stroke-width="1.1" stroke-linejoin="round"/>
+  <polygon points="117.2,208 115.198,203.6 119.202,203.6" fill="#162836"/>
+  <polyline points="130.3,208.6 130.3,174.79" stroke="#162836" fill="none" stroke-width="1.1" stroke-linejoin="round" stroke-dasharray="3.484 2.581"/>
+  <polygon points="130.3,170.75 132.302,175.15 128.298,175.15" fill="#162836"/>
+  <rect x="103.25" y="209.5" width="41" height="35" fill="#FFFFFF" stroke="#162836" stroke-width="0.82"/>
+  <rect x="106.25" y="212.5" width="35" height="14" fill="#b2312d"/>
+  <text x="116.078" y="222.5" font-family="Times New Roman, Liberation Serif, serif" font-style="italic" font-size="10.7" fill="#FFFFFF">E</text>
+  <text x="122.614" y="224.212" font-size="7.918" fill="#FFFFFF">28</text>
+  <text x="123.75" y="239.1" font-weight="700" text-anchor="middle" font-size="8.9" fill="#162836">GPU 2</text>
+  <rect x="147.6" y="141.7" width="43.3" height="25.85" fill="#c7422d"/>
+  <text x="164.419" y="152.04" font-family="Times New Roman, Liberation Serif, serif" font-style="italic" font-size="9.45" fill="#FFFFFF">E</text>
+  <text x="170.192" y="153.552" font-size="6.993" fill="#FFFFFF">6</text>
+  <text x="169.25" y="163.802" font-weight="700" text-anchor="middle" font-size="9.05" fill="#FFFFFF">416</text>
+  <polyline points="162.7,170 162.7,203.96" stroke="#162836" fill="none" stroke-width="1.1" stroke-linejoin="round"/>
+  <polygon points="162.7,208 160.698,203.6 164.702,203.6" fill="#162836"/>
+  <polyline points="175.8,208.6 175.8,174.79" stroke="#162836" fill="none" stroke-width="1.1" stroke-linejoin="round" stroke-dasharray="3.484 2.581"/>
+  <polygon points="175.8,170.75 177.802,175.15 173.798,175.15" fill="#162836"/>
+  <rect x="148.75" y="209.5" width="41" height="35" fill="#FFFFFF" stroke="#162836" stroke-width="0.82"/>
+  <rect x="151.75" y="212.5" width="35" height="14" fill="#c7422d"/>
+  <text x="163.78" y="222.5" font-family="Times New Roman, Liberation Serif, serif" font-style="italic" font-size="10.7" fill="#FFFFFF">E</text>
+  <text x="170.316" y="224.212" font-size="7.918" fill="#FFFFFF">6</text>
+  <text x="169.25" y="239.1" font-weight="700" text-anchor="middle" font-size="8.9" fill="#162836">GPU 3</text>
+  <rect x="193.1" y="141.7" width="43.3" height="25.85" fill="#e6783e"/>
+  <text x="207.975" y="152.04" font-family="Times New Roman, Liberation Serif, serif" font-style="italic" font-size="9.45" fill="#0A1822">E</text>
+  <text x="213.747" y="153.552" font-size="6.993" fill="#0A1822">12</text>
+  <text x="214.75" y="163.802" font-weight="700" text-anchor="middle" font-size="9.05" fill="#0A1822">352</text>
+  <polyline points="208.2,170 208.2,203.96" stroke="#162836" fill="none" stroke-width="1.1" stroke-linejoin="round"/>
+  <polygon points="208.2,208 206.198,203.6 210.202,203.6" fill="#162836"/>
+  <polyline points="221.3,208.6 221.3,174.79" stroke="#162836" fill="none" stroke-width="1.1" stroke-linejoin="round" stroke-dasharray="3.484 2.581"/>
+  <polygon points="221.3,170.75 223.302,175.15 219.298,175.15" fill="#162836"/>
+  <rect x="194.25" y="209.5" width="41" height="35" fill="#FFFFFF" stroke="#162836" stroke-width="0.82"/>
+  <rect x="197.25" y="212.5" width="35" height="14" fill="#e6783e"/>
+  <text x="207.078" y="222.5" font-family="Times New Roman, Liberation Serif, serif" font-style="italic" font-size="10.7" fill="#0A1822">E</text>
+  <text x="213.614" y="224.212" font-size="7.918" fill="#0A1822">12</text>
+  <text x="214.75" y="239.1" font-weight="700" text-anchor="middle" font-size="8.9" fill="#162836">GPU 4</text>
+  <rect x="238.6" y="141.7" width="43.3" height="25.85" fill="#f39a50"/>
+  <text x="255.419" y="152.04" font-family="Times New Roman, Liberation Serif, serif" font-style="italic" font-size="9.45" fill="#0A1822">E</text>
+  <text x="261.192" y="153.552" font-size="6.993" fill="#0A1822">9</text>
+  <text x="260.25" y="163.802" font-weight="700" text-anchor="middle" font-size="9.05" fill="#0A1822">320</text>
+  <polyline points="253.7,170 253.7,203.96" stroke="#162836" fill="none" stroke-width="1.1" stroke-linejoin="round"/>
+  <polygon points="253.7,208 251.698,203.6 255.702,203.6" fill="#162836"/>
+  <polyline points="266.8,208.6 266.8,174.79" stroke="#162836" fill="none" stroke-width="1.1" stroke-linejoin="round" stroke-dasharray="3.484 2.581"/>
+  <polygon points="266.8,170.75 268.802,175.15 264.798,175.15" fill="#162836"/>
+  <rect x="239.75" y="209.5" width="41" height="35" fill="#FFFFFF" stroke="#162836" stroke-width="0.82"/>
+  <rect x="242.75" y="212.5" width="35" height="14" fill="#f39a50"/>
+  <text x="254.78" y="222.5" font-family="Times New Roman, Liberation Serif, serif" font-style="italic" font-size="10.7" fill="#0A1822">E</text>
+  <text x="261.316" y="224.212" font-size="7.918" fill="#0A1822">9</text>
+  <text x="260.25" y="239.1" font-weight="700" text-anchor="middle" font-size="8.9" fill="#162836">GPU 5</text>
+  <rect x="284.1" y="141.7" width="43.3" height="25.85" fill="#f6b064"/>
+  <text x="298.975" y="152.04" font-family="Times New Roman, Liberation Serif, serif" font-style="italic" font-size="9.45" fill="#0A1822">E</text>
+  <text x="304.747" y="153.552" font-size="6.993" fill="#0A1822">25</text>
+  <text x="305.75" y="163.802" font-weight="700" text-anchor="middle" font-size="9.05" fill="#0A1822">288</text>
+  <polyline points="299.2,170 299.2,203.96" stroke="#162836" fill="none" stroke-width="1.1" stroke-linejoin="round"/>
+  <polygon points="299.2,208 297.198,203.6 301.202,203.6" fill="#162836"/>
+  <polyline points="312.3,208.6 312.3,174.79" stroke="#162836" fill="none" stroke-width="1.1" stroke-linejoin="round" stroke-dasharray="3.484 2.581"/>
+  <polygon points="312.3,170.75 314.302,175.15 310.298,175.15" fill="#162836"/>
+  <rect x="285.25" y="209.5" width="41" height="35" fill="#FFFFFF" stroke="#162836" stroke-width="0.82"/>
+  <rect x="288.25" y="212.5" width="35" height="14" fill="#f6b064"/>
+  <text x="298.078" y="222.5" font-family="Times New Roman, Liberation Serif, serif" font-style="italic" font-size="10.7" fill="#0A1822">E</text>
+  <text x="304.614" y="224.212" font-size="7.918" fill="#0A1822">25</text>
+  <text x="305.75" y="239.1" font-weight="700" text-anchor="middle" font-size="8.9" fill="#162836">GPU 6</text>
+  <rect x="329.6" y="141.7" width="43.3" height="25.85" fill="#f8c778"/>
+  <text x="344.475" y="152.04" font-family="Times New Roman, Liberation Serif, serif" font-style="italic" font-size="9.45" fill="#0A1822">E</text>
+  <text x="350.247" y="153.552" font-size="6.993" fill="#0A1822">14</text>
+  <text x="351.25" y="163.802" font-weight="700" text-anchor="middle" font-size="9.05" fill="#0A1822">256</text>
+  <polyline points="344.7,170 344.7,203.96" stroke="#162836" fill="none" stroke-width="1.1" stroke-linejoin="round"/>
+  <polygon points="344.7,208 342.698,203.6 346.702,203.6" fill="#162836"/>
+  <polyline points="357.8,208.6 357.8,174.79" stroke="#162836" fill="none" stroke-width="1.1" stroke-linejoin="round" stroke-dasharray="3.484 2.581"/>
+  <polygon points="357.8,170.75 359.802,175.15 355.798,175.15" fill="#162836"/>
+  <rect x="330.75" y="209.5" width="41" height="35" fill="#FFFFFF" stroke="#162836" stroke-width="0.82"/>
+  <rect x="333.75" y="212.5" width="35" height="14" fill="#f8c778"/>
+  <text x="343.578" y="222.5" font-family="Times New Roman, Liberation Serif, serif" font-style="italic" font-size="10.7" fill="#0A1822">E</text>
+  <text x="350.114" y="224.212" font-size="7.918" fill="#0A1822">14</text>
+  <text x="351.25" y="239.1" font-weight="700" text-anchor="middle" font-size="8.9" fill="#162836">GPU 7</text>
+  <text x="399" y="151" font-weight="700" font-size="9.65" fill="#162836">PCIe transfers</text>
+  <polyline points="399,156 500,156" stroke="#8095A6" fill="none" stroke-width="0.55" stroke-linejoin="round"/>
+  <polyline points="402,162 402,173.26" stroke="#162836" fill="none" stroke-width="1.05" stroke-linejoin="round"/>
+  <polygon points="402,177 400.135,172.9 403.865,172.9" fill="#162836"/>
+  <text x="411" y="169" font-weight="700" font-size="8.65" fill="#162836">BF16 weights</text>
+  <text x="411" y="179" font-size="8.2" fill="#425767">Host to GPU</text>
+  <polyline points="402,204 402,192.74" stroke="#162836" fill="none" stroke-width="1.05" stroke-linejoin="round" stroke-dasharray="4.108 3.043"/>
+  <polygon points="402,189 403.865,193.1 400.135,193.1" fill="#162836"/>
+  <text x="411" y="195" font-weight="700" font-size="8.65" fill="#162836">Weight gradients</text>
+  <text x="411" y="205" font-size="8.2" fill="#425767">GPU to host</text>
+  <polyline points="4,251 500,251" stroke="#8095A6" fill="none" stroke-width="0.52" stroke-linejoin="round"/>
+  <text x="252" y="262.7" text-anchor="middle" font-size="8.2" fill="#425767">One layer, one microbatch. Token counts are illustrative. Activation transfers are omitted.</text>
+</svg>

@@ -1,0 +1,192 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="960" viewBox="0 0 1440 960"
+     role="img" aria-labelledby="title desc" font-family="Arial, Liberation Sans, sans-serif">
+  <title id="title">Expert placement changes with each batch</title>
+  <desc id="desc">In four successive batches, the GPU handles experts A and C, then B and D, then none, then C alone. The CPU handles all other experts.</desc>
+  <style>
+    @media screen and (prefers-reduced-motion: no-preference) {
+      @keyframes batch { 0% { opacity: 1 } 25%, 100% { opacity: 0 } }
+      .batch { animation: batch 8s step-end infinite }
+      #batch-b { animation-delay: -6s }
+      #batch-c { animation-delay: -4s }
+      #batch-d { animation-delay: -2s }
+    }
+  </style>
+  <defs>
+    <pattern id="gpu-dots" width="56" height="56" patternUnits="userSpaceOnUse">
+      <circle cx="28" cy="28" r="15" fill="#DC512B"/>
+    </pattern>
+    <pattern id="cpu-dots" width="56" height="56" patternUnits="userSpaceOnUse">
+      <circle cx="28" cy="28" r="15" fill="#0A806F"/>
+    </pattern>
+    <g id="empty" fill="none" stroke="#CBDBD5" stroke-width="2">
+      <circle cx="269" r="15"/>
+      <circle cx="325" r="15"/>
+      <circle cx="381" r="15"/>
+      <circle cx="437" r="15"/>
+      <circle cx="493" r="15"/>
+      <circle cx="549" r="15"/>
+      <circle cx="605" r="15"/>
+      <circle cx="661" r="15"/>
+      <circle cx="717" r="15"/>
+      <circle cx="773" r="15"/>
+      <circle cx="829" r="15"/>
+      <circle cx="885" r="15"/>
+      <circle cx="941" r="15"/>
+      <circle cx="997" r="15"/>
+    </g>
+    <g id="cpu">
+      <g transform="translate(150 0) scale(0.86)">
+        <path d="M0 -33L0 -47" fill="none" stroke="#102A3A" stroke-width="4"/>
+        <circle cx="0" cy="-49" r="6" fill="#6EDFC4"/>
+        <rect x="-48" y="-12" width="96" height="26" fill="#102A3A" rx="9"/>
+        <rect x="-41" y="-34" width="82" height="69" fill="#6EDFC4" rx="16" stroke="#102A3A" stroke-width="3"/>
+        <rect x="-30" y="-21" width="60" height="33" fill="#FFFDF4" rx="11"/>
+        <circle cx="-13" cy="-5" r="4" fill="#102A3A"/>
+        <circle cx="13" cy="-5" r="4" fill="#102A3A"/>
+        <path d="M-8 21Q0 28 8 21" fill="none" stroke="#102A3A" stroke-width="3"/>
+      </g>
+      <rect x="1114" y="-20" width="46" height="38" fill="#0A806F" rx="6"/>
+      <rect x="1123" y="-11" width="28" height="20" fill="#F7F6EF" rx="4"/>
+      <text x="1225" y="11" font-size="32" font-weight="700" text-anchor="middle" fill="#0A806F">CPU</text>
+    </g>
+    <g id="gpu">
+      <g transform="translate(150 0) scale(0.86)">
+        <path d="M0 -33L0 -47" fill="none" stroke="#102A3A" stroke-width="4"/>
+        <circle cx="0" cy="-49" r="6" fill="#FF9261"/>
+        <rect x="-48" y="-12" width="96" height="26" fill="#102A3A" rx="9"/>
+        <rect x="-41" y="-34" width="82" height="69" fill="#FF9261" rx="16" stroke="#102A3A" stroke-width="3"/>
+        <rect x="-30" y="-21" width="60" height="33" fill="#FFFDF4" rx="11"/>
+        <path d="M-19 -11L-9 -5L-19 1M19 -11L9 -5L19 1" fill="none" stroke="#102A3A" stroke-width="4"/>
+        <circle cx="0" cy="23" r="4" fill="#102A3A"/>
+      </g>
+      <g transform="translate(1090 -16) scale(0.29)">
+        <rect x="39" y="106" width="6" height="14" fill="#FFE28A" rx="1"/>
+        <rect x="49" y="106" width="6" height="14" fill="#FFE28A" rx="1"/>
+        <rect x="59" y="106" width="6" height="14" fill="#FFE28A" rx="1"/>
+        <rect x="69" y="106" width="6" height="14" fill="#FFE28A" rx="1"/>
+        <rect x="79" y="106" width="6" height="14" fill="#FFE28A" rx="1"/>
+        <rect x="89" y="106" width="6" height="14" fill="#FFE28A" rx="1"/>
+        <rect x="99" y="106" width="6" height="14" fill="#FFE28A" rx="1"/>
+        <rect x="109" y="106" width="6" height="14" fill="#FFE28A" rx="1"/>
+        <rect x="119" y="106" width="6" height="14" fill="#FFE28A" rx="1"/>
+        <rect x="129" y="106" width="6" height="14" fill="#FFE28A" rx="1"/>
+        <rect x="139" y="106" width="6" height="14" fill="#FFE28A" rx="1"/>
+        <rect x="149" y="106" width="6" height="14" fill="#FFE28A" rx="1"/>
+        <rect x="159" y="106" width="6" height="14" fill="#FFE28A" rx="1"/>
+        <rect x="169" y="106" width="6" height="14" fill="#FFE28A" rx="1"/>
+        <rect x="179" y="106" width="6" height="14" fill="#FFE28A" rx="1"/>
+        <rect x="189" y="106" width="6" height="14" fill="#FFE28A" rx="1"/>
+        <rect x="0" y="5" width="277" height="103" fill="#102538" rx="15"/>
+        <rect x="0" y="0" width="277" height="103" fill="#542F2F" rx="15" stroke="#DC512B" stroke-width="3"/>
+        <rect x="-5" y="-6" width="10" height="118" fill="#DC512B" rx="2"/>
+        <path d="M211 18L257 18" fill="none" stroke="#DC512B" stroke-width="2"/>
+        <path d="M211 26L257 26" fill="none" stroke="#DC512B" stroke-width="2"/>
+        <path d="M211 34L257 34" fill="none" stroke="#DC512B" stroke-width="2"/>
+        <path d="M211 42L257 42" fill="none" stroke="#DC512B" stroke-width="2"/>
+        <path d="M211 50L257 50" fill="none" stroke="#DC512B" stroke-width="2"/>
+        <path d="M211 58L257 58" fill="none" stroke="#DC512B" stroke-width="2"/>
+        <path d="M211 66L257 66" fill="none" stroke="#DC512B" stroke-width="2"/>
+        <path d="M211 74L257 74" fill="none" stroke="#DC512B" stroke-width="2"/>
+        <path d="M211 82L257 82" fill="none" stroke="#DC512B" stroke-width="2"/>
+        <circle cx="59" cy="51" r="42" fill="#542F2F" stroke="#DC512B" stroke-width="2.2"/>
+        <circle cx="59" cy="51" r="37.8" fill="none" stroke="#DC512B" stroke-width="1"/>
+        <g transform="translate(59 51) rotate(0) scale(0.7)"><path d="M-7 -12 Q-20 -36 2 -52 Q19 -53 24 -44 Q4 -38 8 -15Z" fill="#DC512B" stroke="#DC512B" stroke-width="1"/>
+        </g><g transform="translate(59 51) rotate(40) scale(0.7)"><path d="M-7 -12 Q-20 -36 2 -52 Q19 -53 24 -44 Q4 -38 8 -15Z" fill="#DC512B" stroke="#DC512B" stroke-width="1"/>
+        </g><g transform="translate(59 51) rotate(80) scale(0.7)"><path d="M-7 -12 Q-20 -36 2 -52 Q19 -53 24 -44 Q4 -38 8 -15Z" fill="#DC512B" stroke="#DC512B" stroke-width="1"/>
+        </g><g transform="translate(59 51) rotate(120) scale(0.7)"><path d="M-7 -12 Q-20 -36 2 -52 Q19 -53 24 -44 Q4 -38 8 -15Z" fill="#DC512B" stroke="#DC512B" stroke-width="1"/>
+        </g><g transform="translate(59 51) rotate(160) scale(0.7)"><path d="M-7 -12 Q-20 -36 2 -52 Q19 -53 24 -44 Q4 -38 8 -15Z" fill="#DC512B" stroke="#DC512B" stroke-width="1"/>
+        </g><g transform="translate(59 51) rotate(200) scale(0.7)"><path d="M-7 -12 Q-20 -36 2 -52 Q19 -53 24 -44 Q4 -38 8 -15Z" fill="#DC512B" stroke="#DC512B" stroke-width="1"/>
+        </g><g transform="translate(59 51) rotate(240) scale(0.7)"><path d="M-7 -12 Q-20 -36 2 -52 Q19 -53 24 -44 Q4 -38 8 -15Z" fill="#DC512B" stroke="#DC512B" stroke-width="1"/>
+        </g><g transform="translate(59 51) rotate(280) scale(0.7)"><path d="M-7 -12 Q-20 -36 2 -52 Q19 -53 24 -44 Q4 -38 8 -15Z" fill="#DC512B" stroke="#DC512B" stroke-width="1"/>
+        </g><g transform="translate(59 51) rotate(320) scale(0.7)"><path d="M-7 -12 Q-20 -36 2 -52 Q19 -53 24 -44 Q4 -38 8 -15Z" fill="#DC512B" stroke="#DC512B" stroke-width="1"/>
+        </g><circle cx="59" cy="51" r="12.18" fill="#542F2F" stroke="#DC512B" stroke-width="2"/>
+        <circle cx="59" cy="51" r="7.14" fill="#DC512B"/>
+        <circle cx="152" cy="51" r="42" fill="#542F2F" stroke="#DC512B" stroke-width="2.2"/>
+        <circle cx="152" cy="51" r="37.8" fill="none" stroke="#DC512B" stroke-width="1"/>
+        <g transform="translate(152 51) rotate(0) scale(0.7)"><path d="M-7 -12 Q-20 -36 2 -52 Q19 -53 24 -44 Q4 -38 8 -15Z" fill="#DC512B" stroke="#DC512B" stroke-width="1"/>
+        </g><g transform="translate(152 51) rotate(40) scale(0.7)"><path d="M-7 -12 Q-20 -36 2 -52 Q19 -53 24 -44 Q4 -38 8 -15Z" fill="#DC512B" stroke="#DC512B" stroke-width="1"/>
+        </g><g transform="translate(152 51) rotate(80) scale(0.7)"><path d="M-7 -12 Q-20 -36 2 -52 Q19 -53 24 -44 Q4 -38 8 -15Z" fill="#DC512B" stroke="#DC512B" stroke-width="1"/>
+        </g><g transform="translate(152 51) rotate(120) scale(0.7)"><path d="M-7 -12 Q-20 -36 2 -52 Q19 -53 24 -44 Q4 -38 8 -15Z" fill="#DC512B" stroke="#DC512B" stroke-width="1"/>
+        </g><g transform="translate(152 51) rotate(160) scale(0.7)"><path d="M-7 -12 Q-20 -36 2 -52 Q19 -53 24 -44 Q4 -38 8 -15Z" fill="#DC512B" stroke="#DC512B" stroke-width="1"/>
+        </g><g transform="translate(152 51) rotate(200) scale(0.7)"><path d="M-7 -12 Q-20 -36 2 -52 Q19 -53 24 -44 Q4 -38 8 -15Z" fill="#DC512B" stroke="#DC512B" stroke-width="1"/>
+        </g><g transform="translate(152 51) rotate(240) scale(0.7)"><path d="M-7 -12 Q-20 -36 2 -52 Q19 -53 24 -44 Q4 -38 8 -15Z" fill="#DC512B" stroke="#DC512B" stroke-width="1"/>
+        </g><g transform="translate(152 51) rotate(280) scale(0.7)"><path d="M-7 -12 Q-20 -36 2 -52 Q19 -53 24 -44 Q4 -38 8 -15Z" fill="#DC512B" stroke="#DC512B" stroke-width="1"/>
+        </g><g transform="translate(152 51) rotate(320) scale(0.7)"><path d="M-7 -12 Q-20 -36 2 -52 Q19 -53 24 -44 Q4 -38 8 -15Z" fill="#DC512B" stroke="#DC512B" stroke-width="1"/>
+        </g><circle cx="152" cy="51" r="12.18" fill="#542F2F" stroke="#DC512B" stroke-width="2"/>
+        <circle cx="152" cy="51" r="7.14" fill="#DC512B"/>
+      </g>
+      <text x="1225" y="11" font-size="32" font-weight="700" text-anchor="middle" fill="#DC512B">GPU</text>
+    </g>
+  </defs>
+  <defs><pattern id="dots01" width="32" height="32" patternUnits="userSpaceOnUse"><circle cx="3" cy="3" r="1.25" fill="#DCE2DD"/></pattern></defs>
+  <rect x="0" y="0" width="1440" height="960" fill="#F7F6EF"/>
+  <rect x="0" y="0" width="1440" height="960" fill="url(#dots01)" stroke="none" stroke-width="1" opacity="0.58"/>
+  <path d="M65 65l12 -30h9l-12 30Z" fill="#0A806F"/>
+  <path d="M80 65l12 -30h9l-12 30Z" fill="#0A806F"/>
+  <path d="M95 65l12 -30h9l-12 30Z" fill="#DC512B"/>
+  <text x="130" y="60" font-family="DejaVu Sans Mono, monospace" font-size="25" font-weight="700" fill="#4D656A" letter-spacing="0.2">KTRANSFORMERS  /  v0.7.3</text>
+  <text x="1374" y="60" font-family="DejaVu Sans Mono, monospace" font-size="25" font-weight="700" text-anchor="end" fill="#0A806F" letter-spacing="0.2">TRAINING  /  ROUTING</text>
+  <text x="62" y="155" font-size="57" font-weight="700" fill="#102A3A">The busiest experts change with each batch</text>
+  <text x="65" y="215" font-size="33" fill="#4D656A">Four experts in one MoE layer. Each filled dot represents one token assignment.</text>
+  <rect x="105" y="265" width="267" height="54" fill="#102A3A" rx="27"/>
+  <g font-size="34" font-weight="700" text-anchor="middle" fill="#102A3A">
+    <text x="226" y="423">A</text>
+    <text x="226" y="537">B</text>
+    <text x="226" y="651">C</text>
+    <text x="226" y="765">D</text>
+  </g>
+  <use href="#empty" y="411"/>
+  <use href="#empty" y="525"/>
+  <use href="#empty" y="639"/>
+  <use href="#empty" y="753"/>
+  <g class="batch" id="batch-a">
+    <text x="238.5" y="303" font-size="30" font-weight="700" text-anchor="middle" fill="#F7FBF7">Batch A</text>
+    <text x="425" y="303" font-size="34" font-weight="700" fill="#102A3A">Experts A and C run on the GPU</text>
+    <use href="#gpu" y="411"/>
+    <use href="#cpu" y="525"/>
+    <use href="#gpu" y="639"/>
+    <use href="#cpu" y="753"/>
+    <rect transform="translate(241 383)" width="728" height="56" fill="url(#gpu-dots)"/>
+    <rect transform="translate(241 497)" width="224" height="56" fill="url(#cpu-dots)"/>
+    <rect transform="translate(241 611)" width="504" height="56" fill="url(#gpu-dots)"/>
+    <rect transform="translate(241 725)" width="112" height="56" fill="url(#cpu-dots)"/>
+  </g>
+  <g class="batch" id="batch-b" opacity="0">
+    <text x="238.5" y="303" font-size="30" font-weight="700" text-anchor="middle" fill="#F7FBF7">Batch B</text>
+    <text x="425" y="303" font-size="34" font-weight="700" fill="#102A3A">Experts B and D run on the GPU</text>
+    <use href="#cpu" y="411"/>
+    <use href="#gpu" y="525"/>
+    <use href="#cpu" y="639"/>
+    <use href="#gpu" y="753"/>
+    <rect transform="translate(241 383)" width="168" height="56" fill="url(#cpu-dots)"/>
+    <rect transform="translate(241 497)" width="616" height="56" fill="url(#gpu-dots)"/>
+    <rect transform="translate(241 611)" width="112" height="56" fill="url(#cpu-dots)"/>
+    <rect transform="translate(241 725)" width="672" height="56" fill="url(#gpu-dots)"/>
+  </g>
+  <g class="batch" id="batch-c" opacity="0">
+    <text x="238.5" y="303" font-size="30" font-weight="700" text-anchor="middle" fill="#F7FBF7">Batch C</text>
+    <text x="425" y="303" font-size="34" font-weight="700" fill="#102A3A">The CPU can handle the entire layer</text>
+    <use href="#cpu" y="411"/>
+    <use href="#cpu" y="525"/>
+    <use href="#cpu" y="639"/>
+    <use href="#cpu" y="753"/>
+    <rect transform="translate(241 383)" width="168" height="56" fill="url(#cpu-dots)"/>
+    <rect transform="translate(241 497)" width="56" height="56" fill="url(#cpu-dots)"/>
+    <rect transform="translate(241 611)" width="168" height="56" fill="url(#cpu-dots)"/>
+    <rect transform="translate(241 725)" width="112" height="56" fill="url(#cpu-dots)"/>
+  </g>
+  <g class="batch" id="batch-d" opacity="0">
+    <text x="238.5" y="303" font-size="30" font-weight="700" text-anchor="middle" fill="#F7FBF7">Batch D</text>
+    <text x="425" y="303" font-size="34" font-weight="700" fill="#102A3A">Only expert C moves to the GPU</text>
+    <use href="#cpu" y="411"/>
+    <use href="#cpu" y="525"/>
+    <use href="#gpu" y="639"/>
+    <use href="#cpu" y="753"/>
+    <rect transform="translate(241 383)" width="392" height="56" fill="url(#cpu-dots)"/>
+    <rect transform="translate(241 497)" width="224" height="56" fill="url(#cpu-dots)"/>
+    <rect transform="translate(241 611)" width="784" height="56" fill="url(#gpu-dots)"/>
+    <rect transform="translate(241 725)" width="168" height="56" fill="url(#cpu-dots)"/>
+  </g>
+  <path d="M65 861L1375 861" fill="none" stroke="#CBDBD5" stroke-width="2"/>
+  <text x="65" y="921" font-size="29" fill="#4D656A">Example only. Placement depends on compute and transfer times, with no fixed token cutoff.</text>
+</svg>
