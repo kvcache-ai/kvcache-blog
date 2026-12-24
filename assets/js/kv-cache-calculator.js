@@ -715,8 +715,17 @@
         ["Shared indexer layers", indexerPlan.sharedIndexerLayers, "DSA layers that reuse the previous full indexer layer's top-k selection."],
         ["Draft indexer layers included", indexerPlan.draftIndexerLayers, "Draft/MTP indexer layers counted when Include draft KV cache is enabled."],
         ["KV elements per token", kvElementsPerToken, "Latent KV elements per token before applying KV precision."],
+      );
+      if (extraLoopSwaLayers > 0) {
+        components.push([
+          "Loop SWA KV elements per token (average)",
+          loopSwaElements / tokens,
+          "Amortized local sliding-window MLA KV elements per token across extra loop passes (loop_swa_kv_elements / tokens).",
+        ]);
+      }
+      components.push(
         ["Indexer elements per token", indexerElementsPerToken, "Indexer elements per token before applying indexer precision."],
-        ["Per-token elements", elementsPerToken, "KV plus indexer scalar elements per token before multiplying by precision bytes."],
+        ["Per-token elements", elementsPerToken, extraLoopSwaLayers > 0 ? "KV, average loop SWA KV, and indexer scalar elements per token before multiplying by precision bytes." : "KV plus indexer scalar elements per token before multiplying by precision bytes."],
         ["Model fields", fieldList(model, ["num_hidden_layers", "loop_prelude_layers", "loop_layers", "loop_cycles", "loop_coda_layers", "loop_swa_window", "kv_lora_rank", "qk_rope_head_dim", "index_head_dim", "indexer_full_layers", "indexer_shared_layers", "draft_indexer_layers"])],
       );
       return {
@@ -1436,12 +1445,23 @@
       const layers = getField(model, "num_hidden_layers");
       const mainGlobalLayers = getField(model, "full_attention_layers");
       const mainSwaLayers = getField(model, "sliding_attention_layers");
-      const draftGlobalLayers = includeDraftKvCache
+      const supportsDraftKvCache = hasDraftKvCache(model);
+      const configuredDraftGlobalLayers = supportsDraftKvCache
         ? getField(model, "draft_full_attention_layers")
         : 0;
-      const draftSwaLayers = includeDraftKvCache
+      const configuredDraftSwaLayers = supportsDraftKvCache
         ? getField(model, "draft_sliding_attention_layers")
         : 0;
+      const configuredDraftLayers =
+        configuredDraftGlobalLayers + configuredDraftSwaLayers;
+      const draftGlobalLayers =
+        supportsDraftKvCache && includeDraftKvCache
+          ? configuredDraftGlobalLayers
+          : 0;
+      const draftSwaLayers =
+        supportsDraftKvCache && includeDraftKvCache
+          ? configuredDraftSwaLayers
+          : 0;
       const activeGlobalLayers = mainGlobalLayers + draftGlobalLayers;
       const activeSwaLayers = mainSwaLayers + draftSwaLayers;
       const hiddenSize = getField(model, "hidden_size");
@@ -1591,13 +1611,17 @@
           ["Main layers", layers],
           ["Main global-attention layers", mainGlobalLayers],
           ["Main sliding-window layers", mainSwaLayers],
-          [
-            "Draft layers included",
-            draftGlobalLayers + draftSwaLayers,
-            "All eight configured MTP layers are counted as a capacity upper bound when draft KV is enabled.",
-          ],
-          ["Draft global-attention layers", draftGlobalLayers],
-          ["Draft sliding-window layers", draftSwaLayers],
+          ...(supportsDraftKvCache
+            ? [
+                [
+                  "Draft layers included",
+                  draftGlobalLayers + draftSwaLayers,
+                  `All ${configuredDraftLayers} configured MTP layers are counted as a capacity upper bound when draft KV is enabled.`,
+                ],
+                ["Draft global-attention layers", draftGlobalLayers],
+                ["Draft sliding-window layers", draftSwaLayers],
+              ]
+            : []),
           ["Active global-attention layers", activeGlobalLayers],
           ["Active sliding-window layers", activeSwaLayers],
           [
@@ -1623,7 +1647,9 @@
           [
             "SConv elements per checkpoint",
             sconvElementsPerCheckpoint,
-            "Logical K, V, attention-output, and MLP-output history across active main and draft layers.",
+            supportsDraftKvCache
+              ? "Logical K, V, attention-output, and MLP-output history across active main and draft layers."
+              : "Logical K, V, attention-output, and MLP-output history across active layers.",
           ],
           [
             "SConv bytes per checkpoint",
@@ -1639,6 +1665,9 @@
           [
             "Model fields",
             fieldList(model, [
+              "physical_layers",
+              "loop_core_layers",
+              "loop_num_passes",
               "num_hidden_layers",
               "full_attention_layers",
               "sliding_attention_layers",

@@ -76,6 +76,16 @@ test("GLM-5.4 counts 78-layer MLA KV, 28-layer capped loop SWA KV, and 21-layer 
   const indexerBytes = 1024 * 21 * 128 * 2;
   assert.equal(res.totalBytes, mainKvBytes + loopSwaBytes + indexerBytes);
 
+  const kvPerTok = res.elementPlan.components.find(([name]) => name === "KV elements per token")[1];
+  const loopSwaPerTok = res.elementPlan.components.find(([name]) => name === "Loop SWA KV elements per token (average)")[1];
+  const idxPerTok = res.elementPlan.components.find(([name]) => name === "Indexer elements per token")[1];
+  const totalPerTok = res.elementPlan.components.find(([name]) => name === "Per-token elements")[1];
+  assert.equal(kvPerTok, 44928);
+  assert.equal(loopSwaPerTok, 2016);
+  assert.equal(idxPerTok, 2688);
+  assert.equal(kvPerTok + loopSwaPerTok + idxPerTok, totalPerTok);
+  assert.equal(totalPerTok, 49632);
+
   const shortRes = calculator.calculate(
     model,
     {
@@ -111,6 +121,25 @@ test("Inkling-2-Mini counts 48 effective looped layer visits (8 global + 40 SWA)
   const swaKv = 1024 * 40 * 8 * 2 * 128 * 2;
   const sconvBytes = 48 * 3 * (2 * 8 * 128 + 2 * 2304) * 4;
   assert.equal(res.totalBytes, globalKv + swaKv + sconvBytes);
+
+  const componentLabels = res.elementPlan.components.map(([name]) => name);
+  assert.ok(!componentLabels.includes("Draft layers included"));
+  assert.ok(!componentLabels.includes("Draft global-attention layers"));
+  assert.ok(!componentLabels.includes("Draft sliding-window layers"));
+
+  const withDraftFlag = calculator.calculate(
+    model,
+    {
+      tokens: 2048,
+      sequences: 1,
+      tensorParallel: 1,
+      precision: "bf16_fp16",
+      includeSconvState: true,
+      includeDraftKvCache: true,
+    },
+    options,
+  );
+  assert.equal(withDraftFlag.totalBytes, res.totalBytes);
 });
 
 test("DeepSeek-V4.1-Flash-1214 matches DeepSeek-V4.1-Flash-1017 cache bytes", () => {
