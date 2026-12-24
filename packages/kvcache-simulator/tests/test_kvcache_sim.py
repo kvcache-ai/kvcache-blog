@@ -634,6 +634,55 @@ class SweepAndCliTests(unittest.TestCase):
 
         self.assertEqual(json.loads(run_result.stdout)["points"], json.loads(sweep_result.stdout)["points"])
 
+    def test_cli_list_models_excludes_size_only_presets(self) -> None:
+        result = subprocess.run(
+            [sys.executable, "-m", "kvcache_sim", "list-models"],
+            cwd=Path(__file__).resolve().parents[1],
+            check=True,
+            text=True,
+            capture_output=True,
+        )
+        listed_ids = {line.split("\t", 1)[0] for line in result.stdout.splitlines() if line.strip()}
+        self.assertIn("qwen3-32b", listed_ids)
+        self.assertIn("kimi-k3", listed_ids)
+        for model in self.models_data["models"]:
+            if model.get("hit_rate_supported") is False:
+                self.assertNotIn(model["id"], listed_ids)
+
+    def test_cli_run_and_sweep_reject_size_only_presets_with_clear_error(self) -> None:
+        with tempfile.TemporaryDirectory() as tmpdir:
+            trace_path = Path(tmpdir) / "trace.jsonl"
+            trace_path.write_text(
+                json.dumps({"block_size": 1, "hash_ids": ["A"], "input_length": 1}) + "\n",
+                encoding="utf-8",
+            )
+            for command in ("run", "sweep"):
+                for model_id in ("qwen4-35b-a3b", "deepseek-v4.1-flash-1214", "inkling-2-mini", "glm-5.4"):
+                    with self.subTest(command=command, model_id=model_id):
+                        proc = subprocess.run(
+                            [
+                                sys.executable,
+                                "-m",
+                                "kvcache_sim",
+                                command,
+                                "--trace",
+                                str(trace_path),
+                                "--model",
+                                model_id,
+                                "--backend",
+                                "python",
+                            ],
+                            cwd=Path(__file__).resolve().parents[1],
+                            check=False,
+                            text=True,
+                            capture_output=True,
+                        )
+                        self.assertEqual(proc.returncode, 2)
+                        self.assertIn(model_id, proc.stderr)
+                        self.assertIn("hit_rate_supported: false", proc.stderr)
+                        self.assertIn("list-models", proc.stderr)
+                        self.assertNotIn("Unsupported formula", proc.stderr)
+
 
 class TempPathTests(unittest.TestCase):
     def test_temp_paths_include_user_suffix_when_available(self) -> None:

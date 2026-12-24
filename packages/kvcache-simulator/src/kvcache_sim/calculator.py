@@ -250,6 +250,10 @@ def models_by_id(data: dict[str, Any]) -> dict[str, dict[str, Any]]:
     return {model["id"]: model for model in data.get("models", [])}
 
 
+def is_hit_rate_supported(model: dict[str, Any]) -> bool:
+    return model.get("hit_rate_supported") is not False
+
+
 def _safe_number(value: Any, fallback: float = 0) -> float:
     try:
         parsed = float(value)
