@@ -250,6 +250,10 @@ def models_by_id(data: dict[str, Any]) -> dict[str, dict[str, Any]]:
     return {model["id"]: model for model in data.get("models", [])}
 
 
+def is_hit_rate_supported(model: dict[str, Any]) -> bool:
+    return model.get("hit_rate_supported") is not False
+
+
 def _safe_number(value: Any, fallback: float = 0) -> float:
     try:
         parsed = float(value)
@@ -377,14 +381,36 @@ def _calculate_byte_groups(
         layers = int(_field(model, "num_hidden_layers"))
         active_layers = layers + draft_layers
         _, _, _, active_indexer_layers = _indexer_layer_plan(model, layers, draft_layers)
-        kv_elements_per_token = active_layers * (_field(model, "kv_lora_rank") + _field(model, "qk_rope_head_dim"))
-        indexer_elements_per_token = active_indexer_layers * _field(model, "index_head_dim")
         kv_dim = _field(model, "kv_lora_rank") + _field(model, "qk_rope_head_dim")
         indexer_dim = _field(model, "index_head_dim")
-        return kv_elements_per_token + indexer_elements_per_token, [
+        kv_elements_per_token = active_layers * kv_dim
+        indexer_elements_per_token = active_indexer_layers * indexer_dim
+        loop_layers = int(_optional_field(model, "loop_layers", 0))
+        loop_cycles = int(_optional_field(model, "loop_cycles", 1))
+        loop_swa_window = int(_optional_field(model, "loop_swa_window", 0))
+        extra_loop_swa_layers = (
+            loop_layers * (loop_cycles - 1)
+            if loop_layers > 0 and loop_cycles > 1 and loop_swa_window > 0
+            else 0
+        )
+        groups = [
             {"role": "kv", "label": "KV cache", "elements": kv_elements_per_token * tokens, "vector_dim": kv_dim, "vector_count": active_layers * tokens},
-            {"role": "indexer", "label": "Indexer cache", "elements": indexer_elements_per_token * tokens, "vector_dim": indexer_dim, "vector_count": active_indexer_layers * tokens},
         ]
+        loop_swa_elements = 0.0
+        if extra_loop_swa_layers > 0:
+            retained_loop_swa_tokens = min(tokens, loop_swa_window)
+            loop_swa_elements = retained_loop_swa_tokens * extra_loop_swa_layers * kv_dim
+            groups.append({
+                "role": "kv",
+                "label": "Loop SWA KV cache",
+                "elements": loop_swa_elements,
+                "vector_dim": kv_dim,
+                "vector_count": extra_loop_swa_layers * retained_loop_swa_tokens,
+            })
+        groups.append(
+            {"role": "indexer", "label": "Indexer cache", "elements": indexer_elements_per_token * tokens, "vector_dim": indexer_dim, "vector_count": active_indexer_layers * tokens},
+        )
+        return kv_elements_per_token + (loop_swa_elements / tokens) + indexer_elements_per_token, groups
 
     if formula == "qwen_linear_full_hybrid":
         full_layers = _field(model, "full_attention_layers")

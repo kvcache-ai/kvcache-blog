@@ -4,7 +4,7 @@ import argparse
 from pathlib import Path
 import sys
 
-from .calculator import load_models_data, models_by_id
+from .calculator import is_hit_rate_supported, load_models_data, models_by_id
 from .formatting import render_json, render_table
 from .progress import ProgressBar
 from .simulator import DEFAULT_BUDGETS_GIB, DEFAULT_POLICIES, run_sweep
@@ -70,6 +70,22 @@ def run_sweep_command(args: argparse.Namespace) -> int:
     progress = ProgressBar(enabled=(not args.no_progress and sys.stderr.isatty()))
     try:
         data = load_models_data(args.models_yaml)
+        models = models_by_id(data)
+        model = models.get(args.model)
+        if model is None:
+            print(
+                f"Error: unknown model id '{args.model}'. Run 'kvcache-simulator list-models' to see supported models.",
+                file=sys.stderr,
+            )
+            return 2
+        if not is_hit_rate_supported(model):
+            print(
+                f"Error: model '{args.model}' is only supported by the KV Cache Size Calculator "
+                "(hit_rate_supported: false) and cannot be used with hit-rate simulation. "
+                "Run 'kvcache-simulator list-models' to see supported models.",
+                file=sys.stderr,
+            )
+            return 2
         progress.update(0, 4, "reading trace")
         trace = parse_trace_file(args.trace, block_size=args.block_size, max_records=args.max_records, max_events=args.max_events)
         progress.update(1, 4, "trace loaded")
@@ -99,7 +115,8 @@ def run_sweep_command(args: argparse.Namespace) -> int:
 def run_list_models(args: argparse.Namespace) -> int:
     data = load_models_data(args.models_yaml)
     models = models_by_id(data)
-    for model in sorted(models.values(), key=lambda item: (item.get("family", ""), item.get("label", ""))):
+    supported_models = (model for model in models.values() if is_hit_rate_supported(model))
+    for model in sorted(supported_models, key=lambda item: (item.get("family", ""), item.get("label", ""))):
         print(f"{model['id']}\t{model.get('label', model['id'])}\t{model.get('family', '')}\t{model.get('formula', '')}")
     return 0
 

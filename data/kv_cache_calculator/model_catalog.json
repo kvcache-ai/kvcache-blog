@@ -42,5 +42,15 @@
     "source_url": "https://huggingface.co/Qwen/Qwen-Drive-1.0-4B/raw/28484089a7cc8c335cf5089fb0745cf7c49b6eaa/config.json",
     "max_position_embeddings": 32768,
     "cache_note": "Counts only the Qwen3.5-VL text decoder with its verified 32768-token context. Excludes vision-encoder state, the separate trajectory-planning expert/cache, and perception modules."
+  },
+  {
+    "official_model_id": "google/cellgemma-e4b",
+    "label": "CellGemma-E4B",
+    "preset_id": "gemma-4-e4b",
+    "official_release_date": "2026-12-01",
+    "official_release_source_url": "https://huggingface.co/google/cellgemma-e4b",
+    "source_url": "https://huggingface.co/google/cellgemma-e4b/raw/6212145e0131d3744171739ea5232afc6aaa7c76/config.json",
+    "max_position_embeddings": 131072,
+    "cache_note": "Reuses the verified Gemma 4 E4B text-decoder KV geometry (42 layers, 18 KV-shared, 24 stored = 4 global + 20 sliding with 512-token window). Excludes companion ExpressionDecoders."
   }
 ]

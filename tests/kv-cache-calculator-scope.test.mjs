@@ -14,7 +14,12 @@ const keptModelIds = [
   "cohere-north-micro-vision-instruct",
   "cohere-north-mini-code-1.0",
   "deepseek-v4.1-flash-1017",
+  "deepseek-v4.1-flash-1214",
+  "dots-scribe-mini-text-decoder",
+  "dots-scribe-text-decoder",
   "gemma-4-12b",
+  "glm-5.4",
+  "inkling-2-mini",
   "inkling-2-small",
   "kimi-k3.1-pro",
   "mimo-v2.5-asr-text-decoder",
@@ -25,12 +30,14 @@ const keptModelIds = [
   "minimax-m3.1-flash",
   "qwen-image-2.1-pe-decoder",
   "qwen3.8-flash-next",
+  "qwen4-35b-a3b",
 ];
 const keptAliases = new Map([
   ["Qwen/Qwen-AgentWorld-35B-A3B", "qwen3.5-35b-a3b"],
   ["deepseek-ai/DeepSeek-V4-Flash-Vision-Exp", "deepseek-v4-flash"],
   ["Qwen/Qwen-Image-2.1-PE-I2I", "qwen-image-2.1-pe-decoder"],
   ["Qwen/Qwen-Drive-1.0-4B", "qwen3.5-4b"],
+  ["google/cellgemma-e4b", "gemma-4-e4b"],
 ]);
 
 function modelBlocks(text, source) {
@@ -62,7 +69,7 @@ function modelBlocks(text, source) {
   return blocks;
 }
 
-test("scope retains only the 14 accepted new profiles and four distinct aliases", () => {
+test("scope retains only the accepted new profiles and distinct aliases", () => {
   const headYaml = execFileSync("git", ["show", `${BASELINE_COMMIT}:${HEAD_MODEL_PATH}`], { encoding: "utf8" });
   const currentYamls = modelPaths.map((path) => readFileSync(path, "utf8"));
   assert.equal(currentYamls[0], currentYamls[1], "the two shipped models.yaml files must stay byte-identical");
@@ -75,7 +82,7 @@ test("scope retains only the 14 accepted new profiles and four distinct aliases"
       : block,
   );
   assert.equal(baseBlocks.length, 62);
-  assert.equal(currentBlocks.length, 76);
+  assert.equal(currentBlocks.length, 82);
   const withoutDisplayMetadata = ({ id, raw }) => ({
     id,
     raw: raw
@@ -92,7 +99,7 @@ test("scope retains only the 14 accepted new profiles and four distinct aliases"
   assert.deepEqual(actualAddedIds, [...keptModelIds].sort(), "no skipped or unreviewed preset may remain");
 
   const catalog = JSON.parse(readFileSync(catalogPath, "utf8"));
-  assert.equal(catalog.length, 4);
+  assert.equal(catalog.length, 5);
   assert.deepEqual(
     catalog.map(({ official_model_id, preset_id }) => [official_model_id, preset_id]).sort(([a], [b]) => a.localeCompare(b)),
     [...keptAliases].map(([id, preset]) => [id, preset]).sort(([a], [b]) => a.localeCompare(b)),
