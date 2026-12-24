@@ -1,7 +1,13 @@
 metadata:
-  retrieved_at: "2026-11-18"
+  retrieved_at: "2026-12-24"
   note: "Curated from official Hugging Face model config/source files and serving-engine references. Values describe KV cache capacity planning, not model weights or activation memory."
   serving_references:
+    glm54_config: "https://huggingface.co/zai-org/GLM-5.4/blob/e123c583d8cea643b7fec941d9b4b925a4ca4c2b/config.json"
+    glm54_vllm_recipe: "https://recipes.vllm.ai/zai-org/GLM-5.4"
+    glm54_sglang_cookbook: "https://cookbook.sglang.io/autoregressive/GLM/GLM-5.4"
+    inkling2_sglang_config: "https://github.com/sgl-project/sglang/blob/main/python/sglang/srt/configs/inkling2.py"
+    qwen4_35b_a3b_config: "https://huggingface.co/Qwen/Qwen4-35B-A3B/blob/c93e56b88723044caa5fb44d752795e41f7a0cc8/config.json"
+    deepseek_v41_1214_config: "https://huggingface.co/deepseek-ai/DeepSeek-V4.1-Flash-1214/blob/1589ebaad349c28fa53ee02584ff0b48c1728522/config.json"
     dots3_note_sglang_modeling: "https://github.com/sgl-project/sglang/blob/3f8ab512376bec9fe8f395552fee0e1f76543453/python/sglang/srt/models/dots3_common/modeling.py"
     dots3_note_sglang_indexer_cache: "https://github.com/sgl-project/sglang/blob/3f8ab512376bec9fe8f395552fee0e1f76543453/python/sglang/srt/mem_cache/memory_pool.py"
     deepseek_v4_vllm_indexer_fp4: "https://vllm.ai/blog/deepseek-v4"
@@ -1918,3 +1924,223 @@ models:
       default_recurrent_state_precision_id: "fp32"
       default_linear_state_checkpoint_interval: "infinity"
       disable_draft_kv_cache: true
+  - id: qwen4-35b-a3b
+    label: "Qwen4-35B-A3B"
+    family: "Qwen4"
+    hit_rate_supported: false
+    formula: "qwen4_exp_hybrid"
+    default_tokens: 1024
+    max_position_embeddings: 1048576
+    official_model_id: "Qwen/Qwen4-35B-A3B"
+    task: "multimodal text generation"
+    official_release_date: "2026-12-03"
+    official_release_source_url: "https://huggingface.co/Qwen/Qwen4-35B-A3B"
+    source_url: "https://huggingface.co/Qwen/Qwen4-35B-A3B/raw/c93e56b88723044caa5fb44d752795e41f7a0cc8/config.json"
+    source_retrieved_at: "2026-12-24"
+    cache_note: "Counts the 40-layer Qwen4 hybrid text decoder: 10 QSA full-attention layers, QSA 4:1 compressed indexer cache, and optional GDN/QSA-pending/PLE continuation state. Vision encoder activations, PLE embedding weights, and MTP draft cache are excluded."
+    fields:
+      architectures: ["Qwen4MoeForConditionalGeneration"]
+      model_type: "qwen4_moe_text"
+      num_hidden_layers: 40
+      full_attention_interval: 4
+      full_attention_layers: 10
+      linear_attention_layers: 30
+      num_attention_heads: 16
+      num_key_value_heads: 2
+      head_dim: 256
+      indexer_budget: 2048
+      indexer_compress_ratio: 4
+      indexer_n_heads: 4
+      indexer_kv_heads: 1
+      indexer_head_dim: 128
+      indexer_precision_ids: ["bf16_fp16", "fp8_int8"]
+      linear_num_key_heads: 16
+      linear_key_head_dim: 128
+      linear_num_value_heads: 32
+      linear_value_head_dim: 128
+      linear_conv_kernel_dim: 4
+      mamba_ssm_dtype: "float32"
+      default_precision_id: "bf16_fp16"
+      kv_precision_ids: ["bf16_fp16", "fp8_int8"]
+      default_indexer_precision_id: "bf16_fp16"
+      mtp_num_hidden_layers: 1
+      default_include_linear_attention_state: true
+      default_recurrent_state_precision_id: "fp32"
+      default_linear_state_checkpoint_interval: "infinity"
+      hidden_size: 2048
+      hc_count: 4
+      hc_lowrank: 256
+      ple_layer_ids: [2]
+      ple_embed_dim: 2048
+      ple_conv_kernel_size: 4
+      ngram_size: 3
+      ngram_vocab_size_base: 10000000
+  - id: deepseek-v4.1-flash-1214
+    label: "DeepSeek-V4.1-Flash-1214"
+    family: "DeepSeek"
+    hit_rate_supported: false
+    formula: "deepseek_v41_shared"
+    default_tokens: 1024
+    max_position_embeddings: 1048576
+    official_model_id: "deepseek-ai/DeepSeek-V4.1-Flash-1214"
+    task: "multimodal text generation"
+    official_release_date: "2026-12-14"
+    official_release_source_url: "https://huggingface.co/deepseek-ai/DeepSeek-V4.1-Flash-1214"
+    source_url: "https://huggingface.co/deepseek-ai/DeepSeek-V4.1-Flash-1214/raw/1589ebaad349c28fa53ee02584ff0b48c1728522/config.json"
+    source_retrieved_at: "2026-12-24"
+    cache_note: "Uses the verified DeepSeek-V4.1 CED/CSA2 shared-cache geometry (40 main layers + 3 DSpark draft layers, kv_source_layer_ids=[2,8,14,20], index_source_layer_ids=[2,8,14,20,24,28,32,36]). Vision encoder state is excluded."
+    fields:
+      num_hidden_layers: 40
+      num_nextn_predict_layers: 3
+      head_dim: 512
+      qk_rope_head_dim: 64
+      num_key_value_heads: 1
+      sliding_window: 128
+      index_head_dim: 128
+      index_n_heads: 32
+      index_topk: 512
+      kv_source_layer_ids: [2, 8, 14, 20]
+      index_source_layer_ids: [2, 8, 14, 20, 24, 28, 32, 36]
+      compress_ratios: [0, 0, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0]
+      default_precision_id: "fp4_int4"
+      kv_fixed_precision_id: "fp4_int4"
+      kv_precision_label: "FP4 (E2M1)"
+      default_indexer_precision_id: "fp4_int4"
+      indexer_fixed_precision_id: "fp4_int4"
+      indexer_precision_label: "MXFP4"
+      kv_quant_group_size: 16
+      kv_scale_bytes: 1
+      indexer_quant_group_size: 32
+      indexer_scale_bytes: 1
+      swa_bytes_per_element: 1
+      swa_quant_group_size: 32
+      swa_scale_bytes: 1
+      default_include_swa_cache: false
+  - id: glm-5.4
+    label: "GLM-5.4"
+    family: "GLM"
+    hit_rate_supported: false
+    formula: "dsa_mla"
+    default_tokens: 1024
+    max_position_embeddings: 1048576
+    official_model_id: "zai-org/GLM-5.4"
+    task: "multimodal text generation"
+    official_release_date: "2026-11-23"
+    official_release_source_url: "https://z.ai/blog/glm-5.4"
+    weights_public_date: "2026-12-23"
+    weights_public_date_source_url: "https://huggingface.co/zai-org/GLM-5.4/commits/main"
+    source_url: "https://huggingface.co/zai-org/GLM-5.4/raw/e123c583d8cea643b7fec941d9b4b925a4ca4c2b/config.json"
+    source_retrieved_at: "2026-12-24"
+    cache_note: "Loop Transformer with 78 physical layers (26 prelude + 28 looped x 2 cycles + 24 coda = 106 effective passes). First pass stores full-sequence MLA latent KV across 78 layers and 21 full DSA indexer layers (57 shared). The second loop pass reuses first-pass global MLA KV and DSA indices, adding only a 128-token local sliding-window MLA KV bank across the 28 looped layers. Vision encoder state is excluded."
+    fields:
+      model_type: "glm_loop_text"
+      architectures: ["GlmLoopForConditionalGeneration"]
+      num_hidden_layers: 78
+      loop_prelude_layers: 26
+      loop_layers: 28
+      loop_cycles: 2
+      loop_coda_layers: 24
+      loop_swa_window: 128
+      kv_lora_rank: 512
+      qk_nope_head_dim: 192
+      qk_rope_head_dim: 64
+      qk_head_dim: 256
+      v_head_dim: 256
+      num_key_value_heads: 64
+      index_head_dim: 128
+      index_n_heads: 32
+      index_topk: 2048
+      index_share_for_mtp_iteration: true
+      indexer_full_layers: 21
+      indexer_shared_layers: 57
+      num_nextn_predict_layers: 1
+      draft_indexer_layers: 1
+      default_precision_id: "bf16_fp16"
+  - id: inkling-2-mini
+    label: "Inkling-2-Mini"
+    family: "Inkling"
+    hit_rate_supported: false
+    formula: "inkling_hybrid"
+    default_tokens: 1024
+    max_position_embeddings: 1048576
+    official_model_id: "thinkingmachines/Inkling-2-Mini"
+    task: "multimodal text generation"
+    official_release_date: "2026-11-20"
+    official_release_source_url: "https://huggingface.co/thinkingmachines/Inkling-2-Mini"
+    source_url: "https://huggingface.co/thinkingmachines/Inkling-2-Mini/raw/5703cc202c340ac1bfcaa761345d5fd4cfc1d21c/config.json"
+    source_retrieved_at: "2026-12-24"
+    cache_note: "Looped Inkling-2 architecture with 24 physical layers where middle layers 6..17 execute 3 passes (is_varloop=false, loop_share_cache=false). Per SGLang Inkling2ModelConfig, both KV cache and FP32 SConv state allocate one slot per layer visit: 48 effective layers (8 global + 40 SWA with 1024-token window). Vision encoder activations and 3-layer MTP draft cache are excluded."
+    fields:
+      model_type: "inkling2_loop_text"
+      architectures: ["Inkling2LoopForConditionalGeneration"]
+      physical_layers: 24
+      loop_core_layers: 12
+      loop_num_passes: 3
+      num_hidden_layers: 48
+      full_attention_layers: 8
+      sliding_attention_layers: 40
+      num_attention_heads: 24
+      num_key_value_heads: 8
+      head_dim: 128
+      swa_num_attention_heads: 24
+      swa_num_key_value_heads: 8
+      swa_head_dim: 128
+      sliding_window: 1024
+      sconv_kernel_size: 4
+      sconv_state_bytes_per_element: 4
+      hidden_size: 2304
+      default_precision_id: "bf16_fp16"
+      default_include_sconv_state: true
+      default_sconv_checkpoint_interval: "infinity"
+      disable_draft_kv_cache: true
+  - id: dots-scribe-text-decoder
+    label: "dots-scribe-text-decoder"
+    family: "Dots3"
+    hit_rate_supported: false
+    formula: "standard_gqa"
+    default_tokens: 1024
+    max_position_embeddings: 65536
+    official_model_id: "dots-studio/dots.scribe"
+    task: "audio speech recognition text decoder"
+    official_release_date: "2026-12-17"
+    official_release_source_url: "https://huggingface.co/dots-studio/dots.scribe"
+    source_url: "https://huggingface.co/dots-studio/dots.scribe/raw/902199660edd894725a154d9e04d0ce059bf5097/config.json"
+    source_retrieved_at: "2026-12-24"
+    cache_note: "Counts only the 48-layer Qwen3-Omni-MoE text decoder with use_cache=true and global GQA attention. Audio encoder state is excluded."
+    fields:
+      model_type: "qwen3_omni_moe_text"
+      num_hidden_layers: 48
+      full_attention_layers: 48
+      num_attention_heads: 32
+      num_key_value_heads: 4
+      head_dim: 128
+      hidden_size: 2048
+      use_sliding_window: false
+      use_cache: true
+      default_precision_id: "bf16_fp16"
+      decoder_scope: "global Qwen3-Omni-MoE text decoder only"
+  - id: dots-scribe-mini-text-decoder
+    label: "dots-scribe-mini-text-decoder"
+    family: "Dots3"
+    hit_rate_supported: false
+    formula: "standard_gqa"
+    default_tokens: 1024
+    max_position_embeddings: 81920
+    official_model_id: "dots-studio/dots.scribe-mini"
+    task: "audio speech recognition text decoder"
+    weights_public_date: "2026-12-23"
+    weights_public_date_source_url: "https://huggingface.co/dots-studio/dots.scribe-mini/commits/main"
+    source_url: "https://huggingface.co/dots-studio/dots.scribe-mini/raw/d2dde014354e16e78c0cad3ca496653920262126/config.json"
+    source_retrieved_at: "2026-12-24"
+    cache_note: "Counts only the 28-layer Qwen3-ASR text decoder with use_cache=true and global GQA attention. Audio encoder state is excluded."
+    fields:
+      model_type: "qwen3_asr_text"
+      num_hidden_layers: 28
+      full_attention_layers: 28
+      num_attention_heads: 16
+      num_key_value_heads: 8
+      head_dim: 128
+      hidden_size: 2048
+      use_cache: true
+      default_precision_id: "bf16_fp16"
+      decoder_scope: "global Qwen3-ASR text decoder only"

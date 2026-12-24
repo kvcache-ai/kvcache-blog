@@ -91,11 +91,11 @@ test("Qwen catalog keeps canonical models and exposes every verified Qwen reposi
     assert.equal(modelFamily(alias), modelFamily(preset));
   }
   assert.deepEqual(modelsForFamily(expandedModels, "Qwen").slice(0, 5).map((model) => model.id), [
+    "qwen4-35b-a3b",
     "qwen-image-2.1-pe-decoder",
     "Qwen/Qwen-Image-2.1-PE-I2I",
     "Qwen/Qwen-Drive-1.0-4B",
     "qwen3.8-flash-next",
-    "qwen3.8-27b",
   ]);
 });
 

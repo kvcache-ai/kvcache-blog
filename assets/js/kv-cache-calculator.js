@@ -626,62 +626,114 @@
       const ropeDim = getField(model, "qk_rope_head_dim");
       const kvElementsPerLayer = kvRank + ropeDim;
       const indexerElementsPerLayer = indexDim;
+      const loopLayers = optionalField(model, "loop_layers", 0);
+      const loopCycles = optionalField(model, "loop_cycles", 1);
+      const loopSwaWindow = optionalField(model, "loop_swa_window", 0);
+      const extraLoopSwaLayers =
+        loopLayers > 0 && loopCycles > 1 && loopSwaWindow > 0
+          ? loopLayers * (loopCycles - 1)
+          : 0;
+      const retainedLoopSwaTokens =
+        extraLoopSwaLayers > 0 ? Math.min(tokens, loopSwaWindow) : 0;
+      const loopSwaElements =
+        retainedLoopSwaTokens * extraLoopSwaLayers * kvElementsPerLayer;
 
       const kvElementsPerToken = activeLayers * kvElementsPerLayer;
       const indexerElementsPerToken =
         indexerPlan.activeIndexerLayers * indexerElementsPerLayer;
-      const elementsPerToken = kvElementsPerToken + indexerElementsPerToken;
+      const totalElementsPerSequence =
+        kvElementsPerToken * tokens +
+        loopSwaElements +
+        indexerElementsPerToken * tokens;
+      const elementsPerToken =
+        extraLoopSwaLayers > 0
+          ? totalElementsPerSequence / tokens
+          : kvElementsPerToken + indexerElementsPerToken;
+      const byteGroups = [
+        { role: "kv", label: "KV cache", elements: kvElementsPerToken * tokens },
+      ];
+      if (extraLoopSwaLayers > 0) {
+        byteGroups.push({
+          role: "kv",
+          label: "Loop SWA KV cache",
+          elements: loopSwaElements,
+        });
+      }
+      byteGroups.push({
+        role: "indexer",
+        label: "Indexer cache",
+        elements: indexerElementsPerToken * tokens,
+      });
+      const formulaRows = [
+        {
+          name: "active_layers",
+          expression: "main_layers + draft_layers_if_enabled",
+          description: "Draft layers are counted only when Include draft KV cache is enabled for models that define a next-token prediction stack.",
+        },
+        {
+          name: "active_indexer_layers",
+          expression: "main_indexer_layers + draft_indexer_layers_if_enabled",
+          description: "For DSA models with shared indexer layers, only full indexer layers allocate independent indexer key cache.",
+        },
+        {
+          name: "kv_bytes",
+          expression: "tokens x sequences x active_layers x (kv_lora_rank + qk_rope_head_dim) x kv_precision_bytes",
+          description: "Latent KV payload stored by the production MLA/DSA path.",
+        },
+      ];
+      if (extraLoopSwaLayers > 0) {
+        formulaRows.push({
+          name: "loop_swa_kv_bytes",
+          expression: "min(tokens, loop_swa_window) x sequences x loop_layers x (loop_cycles - 1) x (kv_lora_rank + qk_rope_head_dim) x kv_precision_bytes",
+          description: "Subsequent loop passes reuse first-pass global MLA KV and DSA indices while keeping a local sliding-window MLA KV bank.",
+        });
+      }
+      formulaRows.push(
+        {
+          name: "indexer_bytes",
+          expression: "tokens x sequences x active_indexer_layers x index_head_dim x indexer_precision_bytes",
+          description: "Additional per-token indexer state used by the indexer attention path.",
+        },
+        {
+          name: "total_bytes",
+          expression: extraLoopSwaLayers > 0 ? "kv_bytes + loop_swa_kv_bytes + indexer_bytes" : "kv_bytes + indexer_bytes",
+          description: "Combined cache payload after applying the selected KV and indexer precisions.",
+        },
+      );
+      const components = [
+        ["Main layers", layers],
+        ["Draft layers included", draftLayers, "Extra next-token prediction layers included in KV capacity when the checkbox is enabled."],
+      ];
+      if (extraLoopSwaLayers > 0) {
+        components.push(
+          ["Loop SWA layers (extra passes)", extraLoopSwaLayers, "Looped middle layers on subsequent passes that keep a local sliding-window MLA KV bank."],
+          ["Retained loop SWA tokens", retainedLoopSwaTokens, "min(tokens, loop_swa_window) per extra loop pass."],
+        );
+      }
+      components.push(
+        ["Main indexer layers", indexerPlan.mainIndexerLayers, "Full indexer layers that allocate independent indexer key cache."],
+        ["Shared indexer layers", indexerPlan.sharedIndexerLayers, "DSA layers that reuse the previous full indexer layer's top-k selection."],
+        ["Draft indexer layers included", indexerPlan.draftIndexerLayers, "Draft/MTP indexer layers counted when Include draft KV cache is enabled."],
+        ["KV elements per token", kvElementsPerToken, "Latent KV elements per token before applying KV precision."],
+        ["Indexer elements per token", indexerElementsPerToken, "Indexer elements per token before applying indexer precision."],
+        ["Per-token elements", elementsPerToken, "KV plus indexer scalar elements per token before multiplying by precision bytes."],
+        ["Model fields", fieldList(model, ["num_hidden_layers", "loop_prelude_layers", "loop_layers", "loop_cycles", "loop_coda_layers", "loop_swa_window", "kv_lora_rank", "qk_rope_head_dim", "index_head_dim", "indexer_full_layers", "indexer_shared_layers", "draft_indexer_layers"])],
+      );
       return {
-        elementsPerSequence: elementsPerToken * tokens,
+        elementsPerSequence: totalElementsPerSequence,
         elementsPerToken,
         formulaLabel: FORMULA_LABELS[formula],
-        formulaText:
-          "active_layers = main_layers + draft_layers_if_enabled\nactive_indexer_layers = main_indexer_layers + draft_indexer_layers_if_enabled\nkv_bytes = tokens * sequences * active_layers * (kv_lora_rank + qk_rope_head_dim) * kv_precision_bytes\nindexer_bytes = tokens * sequences * active_indexer_layers * index_head_dim * indexer_precision_bytes\ntotal_bytes = kv_bytes + indexer_bytes",
-        formulaRows: [
-          {
-            name: "active_layers",
-            expression: "main_layers + draft_layers_if_enabled",
-            description: "Draft layers are counted only when Include draft KV cache is enabled for models that define a next-token prediction stack.",
-          },
-          {
-            name: "active_indexer_layers",
-            expression: "main_indexer_layers + draft_indexer_layers_if_enabled",
-            description: "For DSA models with shared indexer layers, only full indexer layers allocate independent indexer key cache.",
-          },
-          {
-            name: "kv_bytes",
-            expression: "tokens x sequences x active_layers x (kv_lora_rank + qk_rope_head_dim) x kv_precision_bytes",
-            description: "Latent KV payload stored by the production MLA/DSA path.",
-          },
-          {
-            name: "indexer_bytes",
-            expression: "tokens x sequences x active_indexer_layers x index_head_dim x indexer_precision_bytes",
-            description: "Additional per-token indexer state used by the indexer attention path.",
-          },
-          {
-            name: "total_bytes",
-            expression: "kv_bytes + indexer_bytes",
-            description: "Combined cache payload after applying the selected KV and indexer precisions.",
-          },
-        ],
-        note: indexerPlan.sharedIndexerLayers > 0
-          ? "Production estimate uses latent KV plus independently stored indexer state; shared indexer layers reuse the full indexer layers' selection. Expanded HF-compatible cache is not included."
-          : "Production estimate uses latent KV plus indexer state; expanded HF-compatible cache is not included.",
-        byteGroups: [
-          { role: "kv", label: "KV cache", elements: kvElementsPerToken * tokens },
-          { role: "indexer", label: "Indexer cache", elements: indexerElementsPerToken * tokens },
-        ],
-        components: [
-          ["Main layers", layers],
-          ["Draft layers included", draftLayers, "Extra next-token prediction layers included in KV capacity when the checkbox is enabled."],
-          ["Main indexer layers", indexerPlan.mainIndexerLayers, "Full indexer layers that allocate independent indexer key cache."],
-          ["Shared indexer layers", indexerPlan.sharedIndexerLayers, "DSA layers that reuse the previous full indexer layer's top-k selection."],
-          ["Draft indexer layers included", indexerPlan.draftIndexerLayers, "Draft/MTP indexer layers counted when Include draft KV cache is enabled."],
-          ["KV elements per token", kvElementsPerToken, "Latent KV elements per token before applying KV precision."],
-          ["Indexer elements per token", indexerElementsPerToken, "Indexer elements per token before applying indexer precision."],
-          ["Per-token elements", elementsPerToken, "KV plus indexer scalar elements per token before multiplying by precision bytes."],
-          ["Model fields", fieldList(model, ["num_hidden_layers", "kv_lora_rank", "qk_rope_head_dim", "index_head_dim", "indexer_full_layers", "indexer_shared_layers", "draft_indexer_layers"])],
-        ],
+        formulaText: extraLoopSwaLayers > 0
+          ? "active_layers = main_layers + draft_layers_if_enabled\nactive_indexer_layers = main_indexer_layers + draft_indexer_layers_if_enabled\nkv_bytes = tokens * sequences * active_layers * (kv_lora_rank + qk_rope_head_dim) * kv_precision_bytes\nloop_swa_kv_bytes = min(tokens, loop_swa_window) * sequences * loop_layers * (loop_cycles - 1) * (kv_lora_rank + qk_rope_head_dim) * kv_precision_bytes\nindexer_bytes = tokens * sequences * active_indexer_layers * index_head_dim * indexer_precision_bytes\ntotal_bytes = kv_bytes + loop_swa_kv_bytes + indexer_bytes"
+          : "active_layers = main_layers + draft_layers_if_enabled\nactive_indexer_layers = main_indexer_layers + draft_indexer_layers_if_enabled\nkv_bytes = tokens * sequences * active_layers * (kv_lora_rank + qk_rope_head_dim) * kv_precision_bytes\nindexer_bytes = tokens * sequences * active_indexer_layers * index_head_dim * indexer_precision_bytes\ntotal_bytes = kv_bytes + indexer_bytes",
+        formulaRows,
+        note: extraLoopSwaLayers > 0
+          ? "Production Loop Transformer estimate counts first-pass latent MLA KV across all physical layers, a capped local sliding-window MLA KV bank for extra loop passes (reusing global KV and DSA indices), plus independently stored indexer state."
+          : indexerPlan.sharedIndexerLayers > 0
+            ? "Production estimate uses latent KV plus independently stored indexer state; shared indexer layers reuse the full indexer layers' selection. Expanded HF-compatible cache is not included."
+            : "Production estimate uses latent KV plus indexer state; expanded HF-compatible cache is not included.",
+        byteGroups,
+        components,
       };
     }
 
@@ -1686,7 +1738,7 @@
         {
           name: "full_kv_bytes",
           expression: "tokens x sequences x full_attention_layers x 2 x num_key_value_heads x head_dim x kv_precision_bytes",
-          description: "Only the 12 QSA full-attention layers keep ordinary token-linear K/V cache.",
+          description: `Only the ${fullLayers} QSA full-attention layers keep ordinary token-linear K/V cache.`,
         },
         {
           name: "qsa_indexer_bytes",
