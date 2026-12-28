@@ -1,0 +1,29 @@
+/* To refresh media/share.jpg, open the recap with ?lang=en, apply this
+   stylesheet after the hero loads and capture the 1200 × 630 viewport at 1x. */
+nav, #intro > :not(h1), #rigMeta, .live { display: none }
+header { position: absolute; top: 99px; left: 69px; border: 0; background: transparent }
+.head { width: auto; height: auto }
+.brand { font-size: 43px; letter-spacing: -2px; gap: 15px }
+.brand .piece { font-size: 60px }
+.hero { width: 1080px; height: 630px; padding: 0; grid-template-columns: 48% 52% }
+.rig { margin: 0 }
+#intro { padding: 106px 0 0 8px }
+#intro::before {
+  content: "Wrapped\A 2026";
+  white-space: pre;
+  display: block;
+  font: 800 100px/1.08 var(--sans);
+  letter-spacing: -4px;
+  color: var(--teal);
+  text-shadow: 0 5px #eedeb8;
+}
+#intro::first-line { color: var(--ink) }
+h1 { font-size: 38px; margin: 40px 0 0 4px; letter-spacing: -1px }
+h1 br { display: none }
+h1 strong::before { content: " " }
+h1::before {
+  content: "";
+  display: inline-block;
+  background: repeating-linear-gradient(110deg, var(--orange) 0 7px, transparent 7px 12px);
+  width: 46px; height: 26px; margin-right: 16px;
+}
