@@ -16,5 +16,8 @@ partner:
   name: Approaching AI
   url: https://approaching-ai.com/
   logo: Approaching-ai-square.png
+highlight:
+  name: KTransformers Wrapped 2026
+  url: wrapped/ktransformers/2026/
 
 ---
