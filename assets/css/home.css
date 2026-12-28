@@ -66,6 +66,7 @@
 .home-content section > h2 { margin-bottom: 1.25rem; }
 
 .home-wrapped {
+  --event-accent: #ffda98;
   position: relative;
   isolation: isolate;
   display: flex;
@@ -86,22 +87,47 @@
   inset: 0 0 0 auto;
   width: 42%;
   height: 100%;
+}
+
+.home-wrapped-mooncake img {
   object-fit: cover;
   object-position: 75% 88%;
   mask-image: linear-gradient(to right, transparent, black 45%);
 }
 
+.home-wrapped-ktransformers {
+  --event-accent: #81efc1;
+  background: linear-gradient(105deg, #09242c, #104542 72%, #086c60);
+}
+
+.home-wrapped-ktransformers::before {
+  content: "";
+  position: absolute;
+  z-index: -2;
+  inset: 0 0 0 60%;
+  background: radial-gradient(#81efc14d 1px, transparent 1.5px) center / 12px 12px;
+  mask-image: linear-gradient(to right, transparent, black 55%);
+}
+
+.home-wrapped-ktransformers img {
+  width: 32%;
+  height: 145%;
+  top: 6%;
+  object-fit: contain;
+  object-position: top;
+}
+
 .home-wrapped h3 { font-size: 1.25rem; font-weight: 650; letter-spacing: -0.025em; }
 .home-wrapped p { margin-top: 0.2rem; color: #d6dfed; font-size: 0.9375rem; }
-.home-wrapped h3 span, .home-wrapped .wrapped-link { color: #ffda98; }
+.home-wrapped h3 span, .home-wrapped .wrapped-link { color: var(--event-accent); }
 .wrapped-badge {
   display: inline-block;
   vertical-align: 0.15em;
   margin-right: 0.25rem;
   padding: 0.125rem 0.5rem;
-  border: 1px solid #ffda9870;
+  border: 1px solid color-mix(in srgb, currentColor 44%, transparent);
   border-radius: 0.375rem;
-  background: #ffda9814;
+  background: color-mix(in srgb, currentColor 8%, transparent);
   font-size: 0.75rem;
   font-weight: 600;
   line-height: 1.4;
@@ -199,13 +225,15 @@
 @media (max-width: 640px) {
   .home-content .project-art { aspect-ratio: 3.3; }
   .home-wrapped { margin-top: 1rem; padding: 1rem 30% 1rem 1rem; }
-  .home-wrapped img { width: 48%; }
+  .home-wrapped-mooncake img { width: 48%; }
+  .home-wrapped-ktransformers img { width: 30%; right: 2%; top: 0; height: 100%; object-position: center; }
   .home-wrapped h3 { font-size: 1.125rem; }
   .home-wrapped .wrapped-name { display: block; }
   .wrapped-link { font-size: 0.875rem; }
 }
 
 @media (max-width: 359px) {
+  .home-wrapped-ktransformers h3 { font-size: 1rem; }
   .home-content .project-heading .project-title { font-size: 1.125rem; }
   .home-content .project-stars { padding-inline: 0.375rem; }
 }

@@ -19,16 +19,26 @@
       {{ end }}
       {{ partial "views/project-card-view.end.html" . }}
 
-      {{ with site.GetPage "/projects/mooncake" }}
-        {{ $project := .Title }}
-        {{ with .Params.highlight }}
-          <div class="home-wrapped">
-            <img src="{{ path.Join .url "media/moon.webp" | relURL }}" alt="" width="1672" height="941">
+      {{ range $slug := slice "mooncake" "ktransformers" }}
+        {{ $project := site.GetPage (printf "/projects/%s" $slug) }}
+        {{ with $project.Params.highlight }}
+          <div class="home-wrapped home-wrapped-{{ $slug }}">
+            {{ if eq $slug "ktransformers" }}
+              {{ with resources.Get "media/kt-26.webp" }}
+                <img src="{{ .RelPermalink }}" alt="" width="{{ .Width }}" height="{{ .Height }}">
+              {{ end }}
+            {{ else }}
+              <img src="{{ path.Join .url "media/moon.webp" | relURL }}" alt="" width="1672" height="941">
+            {{ end }}
             <div>
-              <h3><span class="wrapped-badge">Event</span> {{ $project }} <span class="wrapped-name">{{ .name }}</span></h3>
-              <p>Turn your GitHub contributions into a mooncake.</p>
+              <h3><span class="wrapped-badge">Event</span> {{ $project.Title }} <span class="wrapped-name">2026 Wrapped</span></h3>
+              {{ if eq $slug "ktransformers" }}
+                <p>See which part of the KT-26 you helped build.</p>
+              {{ else }}
+                <p>Turn your GitHub contributions into a mooncake.</p>
+              {{ end }}
             </div>
-            <a class="wrapped-link" href="{{ .url | relURL }}">Unwrap your year {{ $arrow }}</a>
+            <a class="wrapped-link" href="{{ .url | relURL }}" aria-label="Unwrap your year with {{ $project.Title }}">Unwrap your year {{ $arrow }}</a>
           </div>
         {{ end }}
       {{ end }}
